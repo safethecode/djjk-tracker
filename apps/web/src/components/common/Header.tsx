@@ -1,0 +1,56 @@
+'use client';
+
+import { useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import { LoginModal } from './LoginModal';
+import { Coins } from 'lucide-react';
+import Link from 'next/link';
+import Image from 'next/image';
+
+export function Header() {
+  const { user, isLoggedIn, sendOtp, verifyOtp } = useAuth();
+  const [showLoginModal, setShowLoginModal] = useState(false);
+
+  return (
+    <>
+      <header className="sticky top-0 z-40 bg-[var(--background)]/80 backdrop-blur-md">
+        <div className="flex items-center justify-between px-4 h-20">
+          <Link href="/">
+            <Image
+              src="/djjk-logo.png"
+              alt="DJJK"
+              width={160}
+              height={64}
+              className="h-16 w-auto"
+              priority
+            />
+          </Link>
+          {isLoggedIn ? (
+            <Link
+              href="/profile"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-amber-500/20 to-yellow-500/20 border border-amber-500/30 hover:border-amber-500/50 transition-colors"
+            >
+              <Coins size={16} className="text-amber-400" />
+              <span className="text-sm font-semibold text-amber-400">
+                {user?.coins.toLocaleString()}
+              </span>
+            </Link>
+          ) : (
+            <button
+              onClick={() => setShowLoginModal(true)}
+              className="text-sm text-[var(--text-secondary)] hover:text-white transition-colors"
+            >
+              로그인
+            </button>
+          )}
+        </div>
+      </header>
+      <LoginModal
+        isOpen={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+        onSendOtp={sendOtp}
+        onVerifyOtp={verifyOtp}
+      />
+    </>
+  );
+}
