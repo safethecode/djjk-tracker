@@ -3,6 +3,7 @@ import { ImageResponse } from 'next/og';
 export const alt = '두쫀쿠 지수 - 종목 정보';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
+export const revalidate = 60;
 
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://djjk-web.vercel.app';
 
