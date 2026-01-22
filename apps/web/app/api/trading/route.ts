@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
         const newTotalCost = (existingPosition.quantity * existingPosition.avg_price) + totalCost;
         const newAvgPrice = Math.round(newTotalCost / newQuantity);
 
-        await supabaseAdmin
+        const { error: updateError } = await supabaseAdmin
           .from('user_portfolio')
           .update({
             quantity: newQuantity,
@@ -85,8 +85,16 @@ export async function POST(request: NextRequest) {
           })
           .eq('user_id', authUser.id)
           .eq('stock_id', stockId);
+
+        if (updateError) {
+          console.error('Portfolio update error:', updateError);
+          return NextResponse.json(
+            { success: false, error: '포트폴리오 업데이트 실패' },
+            { status: 500 }
+          );
+        }
       } else {
-        await supabaseAdmin
+        const { error: insertError } = await supabaseAdmin
           .from('user_portfolio')
           .insert({
             user_id: authUser.id,
@@ -95,13 +103,30 @@ export async function POST(request: NextRequest) {
             ticker: ticker,
             quantity: quantity,
             avg_price: price,
+            added_price: price,
           });
+
+        if (insertError) {
+          console.error('Portfolio insert error:', insertError);
+          return NextResponse.json(
+            { success: false, error: '포트폴리오 저장 실패' },
+            { status: 500 }
+          );
+        }
       }
 
-      await supabaseAdmin
+      const { error: coinError } = await supabaseAdmin
         .from('users')
         .update({ coins: userData.coins - totalCost })
         .eq('id', authUser.id);
+
+      if (coinError) {
+        console.error('Coin update error:', coinError);
+        return NextResponse.json(
+          { success: false, error: '코인 차감 실패' },
+          { status: 500 }
+        );
+      }
 
       return NextResponse.json({
         success: true,
@@ -132,24 +157,48 @@ export async function POST(request: NextRequest) {
       const profit = (price - existingPosition.avg_price) * quantity;
 
       if (newQuantity === 0) {
-        await supabaseAdmin
+        const { error: deleteError } = await supabaseAdmin
           .from('user_portfolio')
           .delete()
           .eq('user_id', authUser.id)
           .eq('stock_id', stockId);
+
+        if (deleteError) {
+          console.error('Portfolio delete error:', deleteError);
+          return NextResponse.json(
+            { success: false, error: '포트폴리오 삭제 실패' },
+            { status: 500 }
+          );
+        }
       } else {
-        await supabaseAdmin
+        const { error: updateError } = await supabaseAdmin
           .from('user_portfolio')
           .update({ quantity: newQuantity })
           .eq('user_id', authUser.id)
           .eq('stock_id', stockId);
+
+        if (updateError) {
+          console.error('Portfolio update error:', updateError);
+          return NextResponse.json(
+            { success: false, error: '포트폴리오 업데이트 실패' },
+            { status: 500 }
+          );
+        }
       }
 
       const sellProceeds = quantity * price;
-      await supabaseAdmin
+      const { error: coinError } = await supabaseAdmin
         .from('users')
         .update({ coins: userData.coins + sellProceeds })
         .eq('id', authUser.id);
+
+      if (coinError) {
+        console.error('Coin update error:', coinError);
+        return NextResponse.json(
+          { success: false, error: '코인 증가 실패' },
+          { status: 500 }
+        );
+      }
 
       return NextResponse.json({
         success: true,
