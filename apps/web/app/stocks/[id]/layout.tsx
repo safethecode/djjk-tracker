@@ -48,9 +48,9 @@ export async function generateMetadata({
     const ticker = generateTicker(name);
     const basePrice = Math.round((store.avg_price || 5000) / 10);
     const currentPrice = priceData?.current_price || basePrice;
-    const previousPrice = priceData?.previous_price || priceData?.day_open || currentPrice;
-    const changePercent = previousPrice > 0
-      ? ((currentPrice - previousPrice) / previousPrice) * 100
+    const dayOpen = priceData?.day_open || currentPrice;
+    const changePercent = dayOpen > 0
+      ? ((currentPrice - dayOpen) / dayOpen) * 100
       : 0;
     const isPositive = changePercent >= 0;
 

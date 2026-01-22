@@ -67,8 +67,8 @@ export default async function Image({ params }: { params: Promise<{ id: string }
 
       const basePrice = Math.round((storeResult.data.avg_price || 5000) / 10);
       currentPrice = priceResult.data?.current_price || basePrice;
-      const previousPrice = priceResult.data?.previous_price || priceResult.data?.day_open || currentPrice;
-      changePercent = previousPrice > 0 ? ((currentPrice - previousPrice) / previousPrice) * 100 : 0;
+      const dayOpen = priceResult.data?.day_open || currentPrice;
+      changePercent = dayOpen > 0 ? ((currentPrice - dayOpen) / dayOpen) * 100 : 0;
     }
   } catch (error) {
     console.error('OG image error:', error);
