@@ -2,7 +2,7 @@
   "crons": [
     {
       "path": "/api/cron/market-tick",
-      "schedule": "* * * * *"
+      "schedule": "0 0 * * *"
     }
   ]
 }
