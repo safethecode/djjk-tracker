@@ -1,43 +1,10 @@
 import { ImageResponse } from 'next/og';
-import { createClient } from '@supabase/supabase-js';
 
 export const alt = '두쫀쿠 지수 - 종목 정보';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-
-function generateTicker(name: string): string {
-  let ticker = '';
-  for (const char of name) {
-    if (/[A-Z]/.test(char)) {
-      ticker += char;
-    } else if (/[가-힣]/.test(char)) {
-      const code = char.charCodeAt(0) - 0xAC00;
-      const cho = Math.floor(code / 588);
-      const choList = ['G', 'K', 'N', 'D', 'T', 'R', 'M', 'B', 'P', 'S', 'S', 'A', 'J', 'C', 'K', 'T', 'P', 'H'];
-      ticker += choList[cho] || '';
-    }
-    if (ticker.length >= 4) break;
-  }
-  return ticker.slice(0, 4).toUpperCase() || 'DJJK';
-}
-
-function getCategoryLabel(category: string): string {
-  const labels: Record<string, string> = {
-    bluechip: '우량주',
-    mid: '중형주',
-    small: '소형주',
-    theme: '테마주',
-    etf: 'ETF',
-    cafe: '카페',
-    bakery: '베이커리',
-    dessert: '디저트',
-    convenience: '편의점',
-  };
-  return labels[category] || '기타';
-}
+const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://djjk-web.vercel.app';
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -48,27 +15,24 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   let currentPrice = 1000;
   let changePercent = 0;
   let rating = 0;
-  let reviewCount = 0;
 
   try {
-    const supabase = createClient(supabaseUrl, supabaseAnonKey);
+    const response = await fetch(`${BASE_URL}/api/trends`, {
+      next: { revalidate: 60 },
+    });
+    const result = await response.json();
 
-    const [storeResult, priceResult] = await Promise.all([
-      supabase.from('stores').select('name, category, rating, review_count, avg_price').eq('id', id).single(),
-      supabase.from('stock_prices').select('current_price, previous_price, day_open').eq('stock_id', id).single(),
-    ]);
+    if (result.success) {
+      const stock = result.data.stocks.find((s: { id: string }) => s.id === id);
 
-    if (storeResult.data) {
-      storeName = storeResult.data.name;
-      ticker = generateTicker(storeName);
-      category = getCategoryLabel(storeResult.data.category);
-      rating = storeResult.data.rating || 0;
-      reviewCount = storeResult.data.review_count || 0;
-
-      const basePrice = Math.round((storeResult.data.avg_price || 5000) / 10);
-      currentPrice = priceResult.data?.current_price || basePrice;
-      const dayOpen = priceResult.data?.day_open || currentPrice;
-      changePercent = dayOpen > 0 ? ((currentPrice - dayOpen) / dayOpen) * 100 : 0;
+      if (stock) {
+        storeName = stock.name;
+        ticker = stock.ticker;
+        category = getCategoryLabel(stock.category);
+        currentPrice = stock.currentPrice;
+        changePercent = stock.changePercent;
+        rating = stock.avgRating || 0;
+      }
     }
   } catch (error) {
     console.error('OG image error:', error);
@@ -151,18 +115,27 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         </div>
 
         {/* Footer */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '48px' }}>
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <span style={{ fontSize: '20px', color: '#f59f00', marginRight: '8px' }}>★</span>
-            <span style={{ fontSize: '20px', color: '#fff' }}>{rating.toFixed(1)}</span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <span style={{ fontSize: '16px', color: '#4e5968', marginRight: '8px' }}>리뷰</span>
-            <span style={{ fontSize: '20px', color: '#fff' }}>{reviewCount.toLocaleString()}개</span>
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          <span style={{ fontSize: '20px', color: '#f59f00', marginRight: '8px' }}>★</span>
+          <span style={{ fontSize: '20px', color: '#fff' }}>{rating.toFixed(1)}</span>
         </div>
       </div>
     ),
     { width: 1200, height: 630 }
   );
+}
+
+function getCategoryLabel(category: string): string {
+  const labels: Record<string, string> = {
+    bluechip: '우량주',
+    mid: '중형주',
+    small: '소형주',
+    theme: '테마주',
+    etf: 'ETF',
+    cafe: '카페',
+    bakery: '베이커리',
+    dessert: '디저트',
+    convenience: '편의점',
+  };
+  return labels[category] || '기타';
 }
