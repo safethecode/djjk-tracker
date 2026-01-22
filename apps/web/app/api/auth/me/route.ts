@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
 export async function GET(request: NextRequest) {
   try {
@@ -30,7 +31,11 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const { data: userData, error: userError } = await supabase
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+
+    const { data: userData, error: userError } = await supabaseAdmin
       .from('users')
       .select('*')
       .eq('id', authUser.id)
@@ -44,9 +49,9 @@ export async function GET(request: NextRequest) {
     }
 
     const [badgesRes, predictionsRes, portfolioRes] = await Promise.all([
-      supabase.from('user_badges').select('*').eq('user_id', authUser.id),
-      supabase.from('user_predictions').select('*').eq('user_id', authUser.id),
-      supabase.from('user_portfolio').select('*').eq('user_id', authUser.id),
+      supabaseAdmin.from('user_badges').select('*').eq('user_id', authUser.id),
+      supabaseAdmin.from('user_predictions').select('*').eq('user_id', authUser.id),
+      supabaseAdmin.from('user_portfolio').select('*').eq('user_id', authUser.id),
     ]);
 
     return NextResponse.json({
@@ -75,12 +80,14 @@ export async function GET(request: NextRequest) {
           stockId: p.stock_id,
           stockName: p.stock_name,
           ticker: p.ticker,
-          rating: p.rating,
-          comment: p.comment,
+          quantity: p.quantity || 1,
+          avgPrice: p.avg_price || p.added_price || 0,
           addedAt: new Date(p.added_at).getTime(),
-          addedPrice: p.added_price,
-          currentPrice: p.added_price,
+          currentPrice: p.avg_price || p.added_price || 0,
+          totalValue: (p.quantity || 1) * (p.avg_price || p.added_price || 0),
+          totalCost: (p.quantity || 1) * (p.avg_price || p.added_price || 0),
           returnPercent: 0,
+          returnAmount: 0,
         })),
       },
     });
@@ -119,20 +126,26 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+
     const body = await request.json();
     const updateData: Record<string, unknown> = {};
 
     if (body.nickname) updateData.nickname = body.nickname;
     if (typeof body.coins === 'number') updateData.coins = body.coins;
     if (typeof body.coinsAdd === 'number') {
-      const { data: currentUser } = await supabase
+      const { data: currentUser } = await supabaseAdmin
         .from('users')
         .select('coins')
         .eq('id', authUser.id)
         .single();
 
       if (currentUser) {
-        updateData.coins = Math.max(0, currentUser.coins + body.coinsAdd);
+        const newCoins = Math.max(0, currentUser.coins + body.coinsAdd);
+        updateData.coins = newCoins;
+        console.log(`Updating coins: ${currentUser.coins} + ${body.coinsAdd} = ${newCoins}`);
       }
     }
 
@@ -143,7 +156,7 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const { data: updatedUser, error: updateError } = await supabase
+    const { data: updatedUser, error: updateError } = await supabaseAdmin
       .from('users')
       .update(updateData)
       .eq('id', authUser.id)
@@ -151,6 +164,7 @@ export async function PATCH(request: NextRequest) {
       .single();
 
     if (updateError) {
+      console.error('Update error:', updateError);
       return NextResponse.json(
         { success: false, error: '업데이트에 실패했습니다' },
         { status: 500 }
@@ -159,7 +173,7 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      data: updatedUser,
+      data: { coins: updatedUser.coins },
     });
   } catch (error) {
     console.error('Update user error:', error);

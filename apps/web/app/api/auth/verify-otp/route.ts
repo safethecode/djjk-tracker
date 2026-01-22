@@ -2,10 +2,25 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
 export async function POST(request: NextRequest) {
   try {
+    if (!supabaseUrl || !supabaseServiceKey) {
+      console.error('Missing Supabase credentials');
+      return NextResponse.json(
+        { success: false, error: 'Server configuration error' },
+        { status: 500 }
+      );
+    }
+
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+      },
+    });
+
     const { phone, otp, nickname } = await request.json();
 
     if (!phone || !otp) {
@@ -15,25 +30,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const supabase = createClient(supabaseUrl, supabaseAnonKey);
+    console.log('Verifying OTP for phone:', phone, 'otp:', otp);
 
-    const { data: authData, error: verifyError } = await supabase.auth.verifyOtp({
+    const { data: authData, error: verifyError } = await supabaseAdmin.auth.verifyOtp({
       phone,
       token: otp,
       type: 'sms',
     });
 
     if (verifyError || !authData.user) {
-      console.error('OTP verify error:', verifyError);
+      console.error('OTP verify error:', verifyError?.message, verifyError?.status);
       return NextResponse.json(
-        { success: false, error: '인증번호가 올바르지 않습니다' },
+        { success: false, error: verifyError?.message || '인증번호가 올바르지 않습니다' },
         { status: 400 }
       );
     }
 
     const userId = authData.user.id;
+    console.log('OTP verified, user ID:', userId);
 
-    const { data: existingUser } = await supabase
+    const { data: existingUser } = await supabaseAdmin
       .from('users')
       .select('*')
       .eq('id', userId)
@@ -44,11 +60,13 @@ export async function POST(request: NextRequest) {
 
     if (existingUser) {
       user = existingUser;
+      console.log('Existing user found:', user.nickname);
     } else {
       isNewUser = true;
       const generatedNickname = nickname || generateNickname();
+      console.log('Creating new user with nickname:', generatedNickname);
 
-      const { data: newUser, error: insertError } = await supabase
+      const { data: newUser, error: insertError } = await supabaseAdmin
         .from('users')
         .insert({
           id: userId,
@@ -60,16 +78,16 @@ export async function POST(request: NextRequest) {
         .single();
 
       if (insertError) {
-        console.error('User insert error:', insertError);
+        console.error('User insert error:', insertError.message, insertError.code);
         return NextResponse.json(
-          { success: false, error: '유저 생성에 실패했습니다' },
+          { success: false, error: '유저 생성에 실패했습니다: ' + insertError.message },
           { status: 500 }
         );
       }
 
       user = newUser;
 
-      await supabase.from('user_badges').insert({
+      await supabaseAdmin.from('user_badges').insert({
         user_id: userId,
         badge_id: 'newbie',
         badge_name: '신규 투자자',
@@ -77,7 +95,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const { data: badges } = await supabase
+    const { data: badges } = await supabaseAdmin
       .from('user_badges')
       .select('*')
       .eq('user_id', userId);

@@ -96,31 +96,20 @@ export function LoginModal({ isOpen, onClose, onSendOtp, onVerifyOtp }: LoginMod
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center">
       <div className="absolute inset-0 bg-black/70" onClick={handleClose} />
       <div className="relative w-[90%] max-w-[360px] bg-[var(--card-bg)] rounded-2xl p-6 border border-[var(--card-border)]">
-        <div className="flex items-center justify-between mb-6">
-          {step !== 'phone' ? (
-            <button
-              onClick={handleBack}
-              className="p-1 -ml-1 text-[var(--text-tertiary)] hover:text-white transition-colors"
-            >
-              <ChevronLeft size={20} />
-            </button>
-          ) : (
-            <div />
-          )}
-          <button
-            onClick={handleClose}
-            className="p-1 -mr-1 text-[var(--text-tertiary)] hover:text-white transition-colors"
-          >
-            <X size={20} />
-          </button>
-        </div>
-
         {step === 'phone' && (
           <>
-            <h3 className="font-semibold text-white mb-2">로그인</h3>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="font-semibold text-white">로그인</h3>
+              <button
+                onClick={handleClose}
+                className="p-1 -mr-1 text-[var(--text-tertiary)] hover:text-white transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
             <p className="text-sm text-[var(--text-secondary)] mb-6">
               전화번호로 간편하게 시작하세요
             </p>
@@ -155,7 +144,23 @@ export function LoginModal({ isOpen, onClose, onSendOtp, onVerifyOtp }: LoginMod
 
         {step === 'otp' && (
           <>
-            <h3 className="font-semibold text-white mb-2">인증번호 입력</h3>
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleBack}
+                  className="p-1 -ml-1 text-[var(--text-tertiary)] hover:text-white transition-colors"
+                >
+                  <ChevronLeft size={20} />
+                </button>
+                <h3 className="font-semibold text-white">인증번호 입력</h3>
+              </div>
+              <button
+                onClick={handleClose}
+                className="p-1 -mr-1 text-[var(--text-tertiary)] hover:text-white transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
             <p className="text-sm text-[var(--text-secondary)] mb-6">
               {phone}로 전송된 6자리 번호
             </p>
@@ -198,7 +203,15 @@ export function LoginModal({ isOpen, onClose, onSendOtp, onVerifyOtp }: LoginMod
 
         {step === 'nickname' && (
           <>
-            <h3 className="font-semibold text-white mb-2">환영합니다! 🎉</h3>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="font-semibold text-white">환영합니다!</h3>
+              <button
+                onClick={handleClose}
+                className="p-1 -mr-1 text-[var(--text-tertiary)] hover:text-white transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
             <p className="text-sm text-[var(--text-secondary)] mb-6">
               사용할 닉네임을 입력해주세요
             </p>

@@ -1,31 +1,33 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
-import { TrendingUp, TrendingDown, Star, Trash2, Award } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { TrendingUp, TrendingDown, Star, Trash2, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { useTrends } from '@/hooks/useTrends';
 import { LoginModal } from '@/components/common/LoginModal';
-import { STOCKS } from '@/lib/constants';
 import Link from 'next/link';
 
 export default function PortfolioPage() {
   const { user, isLoggedIn, sendOtp, verifyOtp, removeFromPortfolio } = useAuth();
+  const { data: trendsData, isLoading, refetch } = useTrends(60000);
   const [showLoginModal, setShowLoginModal] = useState(false);
 
   const portfolioWithCurrentPrices = useMemo(() => {
     if (!user?.portfolio) return [];
 
     return user.portfolio.map((item) => {
-      const currentStock = STOCKS.find((s) => s.id === item.stockId);
+      const currentStock = trendsData?.stocks?.find((s) => s.id === item.stockId);
       const currentPrice = currentStock?.currentPrice || item.currentPrice;
-      const returnPercent = ((currentPrice - item.addedPrice) / item.addedPrice) * 100;
+      const returnPercent = ((currentPrice - item.avgPrice) / item.avgPrice) * 100;
 
       return {
         ...item,
         currentPrice,
         returnPercent,
+        changePercent: currentStock?.changePercent || 0,
       };
     });
-  }, [user?.portfolio]);
+  }, [user?.portfolio, trendsData?.stocks]);
 
   const totalReturn = useMemo(() => {
     if (portfolioWithCurrentPrices.length === 0) return 0;
@@ -67,42 +69,59 @@ export default function PortfolioPage() {
 
   return (
     <div className="px-4 py-4">
-      <div className="mb-6">
-        <h1 className="text-xl font-bold text-white mb-1">내 포트폴리오</h1>
-        <p className="text-sm text-[var(--text-secondary)]">
-          먹어본 두쫀쿠를 모아보세요
-        </p>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-xl font-bold text-white mb-1">내 포트폴리오</h1>
+          <p className="text-sm text-[var(--text-secondary)]">
+            실시간 가격 변동 추적
+          </p>
+        </div>
+        <button
+          onClick={() => refetch()}
+          className="p-2 text-[var(--text-tertiary)] hover:text-white transition-colors"
+          disabled={isLoading}
+        >
+          <RefreshCw size={18} className={isLoading ? 'animate-spin' : ''} />
+        </button>
       </div>
       <div className="card mb-4">
-        <div className="flex items-center justify-between mb-4">
+        <div className="grid grid-cols-3 gap-4 mb-4">
           <div>
             <div className="text-xs text-[var(--text-tertiary)] mb-1">총 수익률</div>
             <div
-              className={`text-2xl font-bold ${
+              className={`text-xl font-bold ${
                 totalReturn >= 0 ? 'text-up' : 'text-down'
               }`}
             >
               {totalReturn >= 0 ? '+' : ''}{totalReturn.toFixed(2)}%
             </div>
           </div>
-          <div className="text-right">
+          <div className="text-center">
             <div className="text-xs text-[var(--text-tertiary)] mb-1">보유 종목</div>
-            <div className="text-2xl font-bold text-white">
+            <div className="text-xl font-bold text-white">
               {portfolioWithCurrentPrices.length}개
             </div>
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          {user?.badges.map((badge) => (
-            <div
-              key={badge.id}
-              className="flex items-center gap-1 px-2 py-1 rounded-full bg-[var(--card-border)] text-xs"
-            >
-              <span>{badge.icon}</span>
-              <span className="text-[var(--text-secondary)]">{badge.name}</span>
+          <div className="text-right">
+            <div className="text-xs text-[var(--text-tertiary)] mb-1">보유 코인</div>
+            <div className="text-xl font-bold text-amber-400">
+              {(user?.coins || 0).toLocaleString()}
             </div>
-          ))}
+          </div>
         </div>
+        {user?.badges && user.badges.length > 0 && (
+          <div className="flex items-center gap-2 pt-3 border-t border-[var(--card-border)]">
+            {user.badges.map((badge) => (
+              <div
+                key={badge.id}
+                className="flex items-center gap-1 px-2 py-1 rounded-full bg-[var(--card-border)] text-xs"
+              >
+                <span>{badge.icon}</span>
+                <span className="text-[var(--text-secondary)]">{badge.name}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
       {portfolioWithCurrentPrices.length === 0 ? (
         <div className="text-center py-10">
@@ -132,7 +151,7 @@ export default function PortfolioPage() {
                       <Star
                         key={i}
                         size={12}
-                        className={i < item.rating ? 'text-[var(--accent-warning)] fill-current' : 'text-[var(--card-border)]'}
+                        className={i < (item.rating || 0) ? 'text-[var(--accent-warning)] fill-current' : 'text-[var(--card-border)]'}
                       />
                     ))}
                   </div>
@@ -149,17 +168,27 @@ export default function PortfolioPage() {
                   &ldquo;{item.comment}&rdquo;
                 </p>
               )}
-              <div className="flex items-center justify-between pt-3 border-t border-[var(--card-border)]">
+              <div className="grid grid-cols-3 gap-3 pt-3 border-t border-[var(--card-border)]">
                 <div>
                   <div className="text-xs text-[var(--text-tertiary)]">현재가</div>
                   <div className="font-medium text-white">
                     {item.currentPrice.toLocaleString()}원
                   </div>
                 </div>
+                <div className="text-center">
+                  <div className="text-xs text-[var(--text-tertiary)]">오늘</div>
+                  <div
+                    className={`font-medium ${
+                      item.changePercent >= 0 ? 'text-up' : 'text-down'
+                    }`}
+                  >
+                    {item.changePercent >= 0 ? '+' : ''}{item.changePercent.toFixed(2)}%
+                  </div>
+                </div>
                 <div className="text-right">
                   <div className="text-xs text-[var(--text-tertiary)]">수익률</div>
                   <div
-                    className={`font-medium flex items-center gap-1 ${
+                    className={`font-medium flex items-center justify-end gap-1 ${
                       item.returnPercent >= 0 ? 'text-up' : 'text-down'
                     }`}
                   >

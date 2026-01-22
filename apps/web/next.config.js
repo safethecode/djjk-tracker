@@ -25,7 +25,7 @@ const nextConfig = {
               scriptSrc: ["'self'", "'unsafe-eval'", "'unsafe-inline'"],
               imgSrc: ["'self'", 'data:', 'https:'],
               fontSrc: ["'self'", 'data:'],
-              connectSrc: ["'self'", 'https://vitals.vercel-insights.com'],
+              connectSrc: ["'self'", 'https://vitals.vercel-insights.com', 'https://*.supabase.co'],
             },
           },
           forceHTTPSRedirect: [

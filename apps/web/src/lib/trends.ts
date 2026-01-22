@@ -1099,18 +1099,49 @@ export function generateDynamicStocks(trends: TrendData[]): DynamicStock[] {
 export async function generateDynamicStocksFromDB(trends: TrendData[]): Promise<DynamicStock[]> {
   try {
     const { supabase } = await import('./supabase');
-    const { data: stores, error } = await supabase
-      .from('stores')
-      .select('*')
-      .order('review_count', { ascending: false })
-      .limit(100);
+
+    const [storesResult, pricesResult, historyResult] = await Promise.all([
+      supabase
+        .from('stores')
+        .select('*')
+        .order('review_count', { ascending: false })
+        .limit(100),
+      supabase
+        .from('stock_prices')
+        .select('*'),
+      supabase
+        .from('price_history')
+        .select('stock_id, price, recorded_at')
+        .eq('time_interval', '1M')
+        .order('recorded_at', { ascending: false })
+        .limit(3000),
+    ]);
+
+    const { data: stores, error } = storesResult;
+    const { data: prices } = pricesResult;
+    const { data: priceHistoryData } = historyResult;
 
     if (error || !stores || stores.length === 0) {
       console.log('No stores in Supabase, using seed data');
       return generateDynamicStocks(trends);
     }
 
-    console.log(`Generating stocks from ${stores.length} stores in Supabase`);
+    const priceMap = new Map(
+      (prices || []).map(p => [p.stock_id, p])
+    );
+
+    const historyMap = new Map<string, { timestamp: number; price: number }[]>();
+    for (const h of priceHistoryData || []) {
+      if (!historyMap.has(h.stock_id)) {
+        historyMap.set(h.stock_id, []);
+      }
+      historyMap.get(h.stock_id)!.push({
+        timestamp: new Date(h.recorded_at).getTime(),
+        price: h.price,
+      });
+    }
+
+    console.log(`Generating stocks from ${stores.length} stores with ${prices?.length || 0} real-time prices`);
 
     const avgTrendChange = trends.length > 0
       ? trends.reduce((sum, t) => sum + t.changePercent, 0) / trends.length
@@ -1131,31 +1162,58 @@ export async function generateDynamicStocksFromDB(trends: TrendData[]): Promise<
       const seed = dailySeed + hashString(store.id) + idx;
       const random = seededRandom(seed);
 
-      const volatilityFactor = stockCategory === 'small' ? 2.5 :
-                                stockCategory === 'theme' ? 2.0 :
-                                stockCategory === 'etf' ? 0.8 : 1.2;
+      const realTimePrice = priceMap.get(store.id);
+      let currentPrice: number;
+      let previousPrice: number;
+      let changePercent: number;
+      let volume: number;
+      let buyVotes: number;
+      let sellVotes: number;
+      let priceHistory: { timestamp: number; price: number }[];
 
-      const ratingBonus = ((store.rating || 4.0) - 4.0) * 2;
-      const priceChange = (avgTrendChange + ratingBonus) * volatilityFactor * (0.8 + random() * 0.4);
-      const changePercent = Math.round(priceChange * 100) / 100;
+      if (realTimePrice && realTimePrice.current_price > 0) {
+        currentPrice = realTimePrice.current_price;
+        previousPrice = realTimePrice.previous_price || realTimePrice.day_open || currentPrice;
+        changePercent = previousPrice > 0
+          ? Math.round(((currentPrice - previousPrice) / previousPrice) * 10000) / 100
+          : 0;
+        volume = realTimePrice.volume || 0;
+        buyVotes = realTimePrice.buy_orders || 0;
+        sellVotes = realTimePrice.sell_orders || 0;
 
-      const basePrice = (store.avg_price || 5000) > 0 ? (store.avg_price || 5000) * 10 : 50000;
-      const currentPrice = Math.round(basePrice * (1 + changePercent / 100));
-      const previousPrice = basePrice;
+        const realHistory = historyMap.get(store.id);
+        if (realHistory && realHistory.length > 0) {
+          priceHistory = realHistory.slice(0, 30).reverse();
+        } else {
+          priceHistory = generateSeededPriceHistory(previousPrice, currentPrice, 30, seed);
+        }
+      } else {
+        const volatilityFactor = stockCategory === 'small' ? 2.5 :
+                                  stockCategory === 'theme' ? 2.0 :
+                                  stockCategory === 'etf' ? 0.8 : 1.2;
 
-      const baseVolume = (store.review_count || 10) * 50;
-      const volume = Math.floor(baseVolume * (0.5 + avgTrendInterest / 100));
+        const ratingBonus = ((store.rating || 4.0) - 4.0) * 2;
+        const priceChange = (avgTrendChange + ratingBonus) * volatilityFactor * (0.8 + random() * 0.4);
+        changePercent = Math.round(priceChange * 100) / 100;
 
-      const buyRatio = 0.5 + (changePercent > 0 ? 0.15 : -0.15) + ((store.rating || 4.0) - 4.0) * 0.1 + (random() - 0.5) * 0.1;
-      const totalVotes = Math.floor((store.review_count || 10) * 2 + random() * 1000);
-      const buyVotes = Math.floor(totalVotes * Math.max(0.15, Math.min(0.85, buyRatio)));
-      const sellVotes = totalVotes - buyVotes;
+        const basePrice = (store.avg_price || 5000) > 0 ? (store.avg_price || 5000) * 10 : 50000;
+        currentPrice = Math.round(basePrice * (1 + changePercent / 100));
+        previousPrice = basePrice;
+
+        const baseVolume = (store.review_count || 10) * 50;
+        volume = Math.floor(baseVolume * (0.5 + avgTrendInterest / 100));
+
+        const buyRatio = 0.5 + (changePercent > 0 ? 0.15 : -0.15) + ((store.rating || 4.0) - 4.0) * 0.1 + (random() - 0.5) * 0.1;
+        const totalVotes = Math.floor((store.review_count || 10) * 2 + random() * 1000);
+        buyVotes = Math.floor(totalVotes * Math.max(0.15, Math.min(0.85, buyRatio)));
+        sellVotes = totalVotes - buyVotes;
+
+        priceHistory = generateSeededPriceHistory(previousPrice, currentPrice, 30, seed);
+      }
 
       const trendInterest = Math.round(
         Math.min(100, ((store.review_count || 0) / 30) + ((store.rating || 0) * 10) + avgTrendInterest * 0.3)
       );
-
-      const priceHistory = generateSeededPriceHistory(previousPrice, currentPrice, 30, seed);
 
       return {
         id: store.id,

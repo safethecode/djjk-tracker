@@ -7,6 +7,7 @@ import '@/styles/globals.css';
 import { MobileLayout } from '@/components/layout/MobileLayout';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { Header } from '@/components/common/Header';
+import { Providers } from '@/components/providers/Providers';
 
 export const metadata: Metadata = {
   ...defaultMetadata,
@@ -22,13 +23,15 @@ export default function RootLayout({
   return (
     <html lang="ko">
       <body className={`${pretendard.variable} antialiased`}>
-        <MobileLayout>
-          <Header />
-          <main className="min-h-screen">
-            {children}
-          </main>
-          <BottomNav />
-        </MobileLayout>
+        <Providers>
+          <MobileLayout>
+            <Header />
+            <main className="min-h-screen">
+              {children}
+            </main>
+            <BottomNav />
+          </MobileLayout>
+        </Providers>
         <Analytics />
       </body>
     </html>

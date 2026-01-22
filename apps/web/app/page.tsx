@@ -61,6 +61,7 @@ export default function Home() {
   const chartData = useMemo(() => {
     if (!trendsData?.trends || trendsData.trends.length === 0) return [];
 
+    const mainKeywords = ['두바이 초콜릿', '두쫀쿠', '쫀득 쿠키', '몬트쿠키'];
     const weights: Record<string, number> = {
       '두바이 초콜릿': 0.35,
       '두쫀쿠': 0.30,
@@ -68,25 +69,40 @@ export default function Home() {
       '몬트쿠키': 0.15,
     };
 
-    const firstTrend = trendsData.trends[0];
-    if (!firstTrend?.history) return [];
+    const mainTrends = trendsData.trends.filter(t => mainKeywords.includes(t.keyword));
+    if (mainTrends.length === 0) return [];
 
-    return firstTrend.history.map((item, idx) => {
-      let total = 0;
-      let isEstimated = false;
-      for (const trend of trendsData.trends) {
-        const weight = weights[trend.keyword] || 0.25;
-        const historyItem = trend.history[idx];
-        if (historyItem) {
-          total += historyItem.value * 100 * weight;
-          if (historyItem.estimated) {
-            isEstimated = true;
-          }
+    const dateMap = new Map<string, { total: number; estimatedCount: number; totalCount: number }>();
+
+    for (const trend of mainTrends) {
+      const weight = weights[trend.keyword] || 0.25;
+      for (const item of trend.history) {
+        const existing = dateMap.get(item.date);
+        if (existing) {
+          existing.total += item.value * 100 * weight;
+          existing.totalCount += 1;
+          if (item.estimated) existing.estimatedCount += 1;
+        } else {
+          dateMap.set(item.date, {
+            total: item.value * 100 * weight,
+            totalCount: 1,
+            estimatedCount: item.estimated ? 1 : 0,
+          });
         }
       }
+    }
+
+    const sortedDates = Array.from(dateMap.keys()).sort();
+
+    const BASE_INDEX = 8000;
+    const TREND_MULTIPLIER = 2;
+
+    return sortedDates.map((date) => {
+      const data = dateMap.get(date)!;
+      const isEstimated = data.estimatedCount === data.totalCount && data.totalCount > 0;
       return {
-        date: item.date,
-        value: Math.round(total),
+        date,
+        value: Math.round(BASE_INDEX + data.total * TREND_MULTIPLIER),
         estimated: isEstimated,
       };
     });

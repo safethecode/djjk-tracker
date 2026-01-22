@@ -19,9 +19,8 @@ export function Header() {
             <Image
               src="/djjk-logo.png"
               alt="DJJK"
-              width={160}
-              height={64}
-              className="h-16 w-auto"
+              width={48}
+              height={48}
               priority
             />
           </Link>
@@ -38,7 +37,7 @@ export function Header() {
           ) : (
             <button
               onClick={() => setShowLoginModal(true)}
-              className="text-sm text-[var(--text-secondary)] hover:text-white transition-colors"
+              className="text-sm text-[var(--text-secondary)] hover:text-white transition-colors bg-[var(--card-bg)] px-4 py-2 rounded-lg border border-[var(--card-border)] cursor-pointer"
             >
               로그인
             </button>

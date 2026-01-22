@@ -13,7 +13,9 @@
       "@/lib/*": ["./src/lib/*"],
       "@/hooks/*": ["./src/hooks/*"],
       "@/components/*": ["./src/components/*"],
-      "@/data/*": ["./src/data/*"]
+      "@/contexts/*": ["./src/contexts/*"],
+      "@/data/*": ["./src/data/*"],
+      "@/lib/market/*": ["./src/lib/market/*"]
     }
   },
   "include": [

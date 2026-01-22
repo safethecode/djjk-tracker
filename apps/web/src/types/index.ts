@@ -56,12 +56,16 @@ export interface PortfolioItem {
   stockId: string;
   stockName: string;
   ticker: string;
-  rating: number;
-  comment: string;
+  quantity: number;
+  avgPrice: number;
   addedAt: number;
-  addedPrice: number;
   currentPrice: number;
+  totalValue: number;
+  totalCost: number;
   returnPercent: number;
+  returnAmount: number;
+  rating?: number;
+  comment?: string;
 }
 
 export interface DJJKIndex {
