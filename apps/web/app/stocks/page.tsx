@@ -180,8 +180,8 @@ export default function StocksPage() {
       </div>
       <div className="flex flex-col gap-4">
         {isLoading && allStocks.length === 0 ? (
-          <div className="text-center py-10 text-[var(--text-tertiary)]">
-            데이터 로딩 중...
+          <div className="flex justify-center py-10">
+            <Loader2 className="animate-spin text-[var(--text-tertiary)]" size={32} />
           </div>
         ) : filteredAndSortedStocks.length === 0 ? (
           <div className="text-center py-10 text-[var(--text-tertiary)]">

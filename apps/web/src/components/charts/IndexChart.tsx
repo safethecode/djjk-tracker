@@ -2,6 +2,7 @@
 
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
 import { useMemo } from 'react';
+import { Loader2 } from 'lucide-react';
 import type { TrendHistoryPoint } from '@/types';
 
 interface IndexChartProps {
@@ -68,8 +69,8 @@ export function IndexChart({ isPositive, height = 200, data, currentValue }: Ind
 
   if (chartData.length === 0) {
     return (
-      <div className="h-full flex items-center justify-center text-[var(--text-tertiary)]">
-        차트 데이터 로딩 중...
+      <div className="h-full flex items-center justify-center">
+        <Loader2 className="animate-spin text-[var(--text-tertiary)]" size={24} />
       </div>
     );
   }

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, TrendingUp, TrendingDown, Minus, Plus } from 'lucide-react';
+import { ArrowLeft, TrendingUp, TrendingDown, Minus, Plus, Loader2 } from 'lucide-react';
 import { StockDetailChart } from '@/components/charts/StockDetailChart';
 import { CATEGORY_LABELS } from '@/lib/constants';
 import { useTrends } from '@/hooks/useTrends';
@@ -120,7 +120,7 @@ export default function StockDetailPage() {
   if (isLoading && !trendsData) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="text-[var(--text-secondary)]">로딩 중...</div>
+        <Loader2 className="animate-spin text-[var(--text-tertiary)]" size={32} />
       </div>
     );
   }

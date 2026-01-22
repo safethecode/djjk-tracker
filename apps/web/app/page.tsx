@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { TrendingUp, TrendingDown, AlertTriangle, ChevronRight, RefreshCw, Target } from 'lucide-react';
+import { TrendingUp, TrendingDown, AlertTriangle, ChevronRight, RefreshCw, Target, Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { IndexChart } from '@/components/charts/IndexChart';
 import { FOMOGauge } from '@/components/charts/FOMOGauge';
@@ -133,7 +133,7 @@ export default function Home() {
         </div>
         {isLoading && !indexData ? (
           <div className="h-[300px] flex items-center justify-center">
-            <div className="text-[var(--text-tertiary)]">데이터 로딩 중...</div>
+            <Loader2 className="animate-spin text-[var(--text-tertiary)]" size={32} />
           </div>
         ) : (
           <>

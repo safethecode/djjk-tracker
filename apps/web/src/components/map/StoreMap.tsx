@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import type { StoreSummary } from '@/types/store';
 import type { StoreWithInventory } from '@/types/inventory';
 import { STORE_CATEGORY_ICONS, STORE_CATEGORY_LABELS } from '@/types/store';
@@ -246,11 +247,8 @@ export function StoreMap({
         style={{ minHeight: '400px' }}
       />
       {!isLoaded && (
-        <div className="absolute inset-0 flex items-center justify-center bg-gray-100 rounded-lg">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-2" />
-            <p className="text-sm text-gray-500">지도 로딩 중...</p>
-          </div>
+        <div className="absolute inset-0 flex items-center justify-center bg-[var(--card-bg)] rounded-lg">
+          <Loader2 className="animate-spin text-[var(--text-tertiary)]" size={32} />
         </div>
       )}
     </div>

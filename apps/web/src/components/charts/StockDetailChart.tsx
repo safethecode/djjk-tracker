@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Area, ResponsiveContainer, XAxis, YAxis, Tooltip, ComposedChart, Bar } from 'recharts';
 import { createClient } from '@supabase/supabase-js';
+import { Loader2 } from 'lucide-react';
 
 interface PricePoint {
   timestamp: number;
@@ -329,7 +330,7 @@ export function StockDetailChart({ stockId, initialData, isPositive, height = 20
       </div>
       {loading ? (
         <div className="flex items-center justify-center" style={{ height }}>
-          <div className="text-[var(--text-tertiary)] text-sm">로딩 중...</div>
+          <Loader2 className="animate-spin text-[var(--text-tertiary)]" size={24} />
         </div>
       ) : formattedData.length === 0 ? (
         <div className="flex items-center justify-center" style={{ height }}>

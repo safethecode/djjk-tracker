@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { LoginModal } from '@/components/common/LoginModal';
-import { LogOut, ChevronRight } from 'lucide-react';
+import { LogOut, ChevronRight, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
@@ -15,7 +15,7 @@ export default function ProfilePage() {
   if (isLoading) {
     return (
       <div className="px-4 py-4 flex items-center justify-center min-h-[50vh]">
-        <div className="text-[var(--text-tertiary)]">로딩 중...</div>
+        <Loader2 className="animate-spin text-[var(--text-tertiary)]" size={32} />
       </div>
     );
   }
