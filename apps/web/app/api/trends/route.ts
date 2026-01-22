@@ -142,6 +142,8 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const period = (searchParams.get('period') || '1M') as TrendPeriod;
     const forceRefresh = searchParams.get('refresh') === 'true';
+    const offset = parseInt(searchParams.get('offset') || '0');
+    const limit = parseInt(searchParams.get('limit') || '100');
 
     const [trends, metrics, news] = await Promise.all([
       fetchNaverDataLabTrend(SEARCH_KEYWORDS, period),
@@ -176,7 +178,7 @@ export async function GET(request: NextRequest) {
       avgChange
     );
 
-    const stocks = await generateDynamicStocksFromDB(trends);
+    const stocks = await generateDynamicStocksFromDB(trends, offset, limit);
 
     return NextResponse.json({
       success: true,

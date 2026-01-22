@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import { Search, SlidersHorizontal, RefreshCw } from 'lucide-react';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { Search, SlidersHorizontal, RefreshCw, Loader2 } from 'lucide-react';
 import { StockCard } from '@/components/stocks/StockCard';
 import { CATEGORY_LABELS } from '@/lib/constants';
 import { useTrends } from '@/hooks/useTrends';
-import type { StockCategory } from '@/types';
+import type { StockCategory, DynamicStock } from '@/types';
 
 type SortOption = 'change' | 'volume' | 'interest';
 
@@ -14,15 +14,66 @@ export default function StocksPage() {
   const [selectedCategory, setSelectedCategory] = useState<StockCategory | 'all'>('all');
   const [sortBy, setSortBy] = useState<SortOption>('change');
   const [showFilters, setShowFilters] = useState(false);
+  const [allStocks, setAllStocks] = useState<DynamicStock[]>([]);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [offset, setOffset] = useState(0);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
 
   const { data: trendsData, isLoading, refetch } = useTrends(60000);
+
+  useEffect(() => {
+    if (trendsData?.stocks) {
+      setAllStocks(trendsData.stocks);
+      setOffset(trendsData.stocks.length);
+      setHasMore(trendsData.stocks.length >= 100);
+    }
+  }, [trendsData?.stocks]);
+
+  const loadMore = useCallback(async () => {
+    if (isLoadingMore || !hasMore) return;
+
+    setIsLoadingMore(true);
+    try {
+      const response = await fetch(`/api/trends?offset=${offset}&limit=100`);
+      const result = await response.json();
+
+      if (result.success && result.data.stocks.length > 0) {
+        setAllStocks(prev => [...prev, ...result.data.stocks]);
+        setOffset(prev => prev + result.data.stocks.length);
+        setHasMore(result.data.stocks.length >= 100);
+      } else {
+        setHasMore(false);
+      }
+    } catch (error) {
+      console.error('Failed to load more stocks:', error);
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [offset, isLoadingMore, hasMore]);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry?.isIntersecting && hasMore && !isLoadingMore) {
+          loadMore();
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    if (loadMoreRef.current) {
+      observer.observe(loadMoreRef.current);
+    }
+
+    return () => observer.disconnect();
+  }, [loadMore, hasMore, isLoadingMore]);
 
   const categories: (StockCategory | 'all')[] = ['all', 'bluechip', 'mid', 'small', 'theme', 'etf'];
 
   const filteredAndSortedStocks = useMemo(() => {
-    if (!trendsData?.stocks) return [];
-
-    let result = [...trendsData.stocks];
+    let result = [...allStocks];
 
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
@@ -51,7 +102,7 @@ export default function StocksPage() {
     });
 
     return result;
-  }, [trendsData?.stocks, searchQuery, selectedCategory, sortBy]);
+  }, [allStocks, searchQuery, selectedCategory, sortBy]);
 
   return (
     <div className="px-4 py-4">
@@ -112,7 +163,7 @@ export default function StocksPage() {
           </div>
         </div>
       )}
-      <div className="flex gap-2 overflow-x-auto scrollbar-hide">
+      <div className="flex gap-2 overflow-x-auto scrollbar-hide mb-4">
         {categories.map((category) => (
           <button
             key={category}
@@ -128,7 +179,7 @@ export default function StocksPage() {
         ))}
       </div>
       <div className="flex flex-col gap-4">
-        {isLoading && !trendsData ? (
+        {isLoading && allStocks.length === 0 ? (
           <div className="text-center py-10 text-[var(--text-tertiary)]">
             데이터 로딩 중...
           </div>
@@ -137,9 +188,23 @@ export default function StocksPage() {
             검색 결과가 없습니다
           </div>
         ) : (
-          filteredAndSortedStocks.map((stock, index) => (
-            <StockCard key={stock.id} stock={stock} rank={index + 1} />
-          ))
+          <>
+            {filteredAndSortedStocks.map((stock, index) => (
+              <StockCard key={stock.id} stock={stock} rank={index + 1} />
+            ))}
+            <div ref={loadMoreRef} className="py-4">
+              {isLoadingMore && (
+                <div className="flex justify-center">
+                  <Loader2 className="animate-spin text-[var(--text-tertiary)]" size={24} />
+                </div>
+              )}
+              {!hasMore && allStocks.length > 0 && (
+                <div className="text-center text-sm text-[var(--text-tertiary)]">
+                  모든 종목을 불러왔습니다
+                </div>
+              )}
+            </div>
+          </>
         )}
       </div>
     </div>

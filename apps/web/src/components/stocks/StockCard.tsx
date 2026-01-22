@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { StockChart } from '@/components/charts/StockChart';
 import { CATEGORY_LABELS } from '@/lib/constants';
@@ -10,7 +11,52 @@ interface StockCardProps {
   rank?: number;
 }
 
+function hashString(str: string): number {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) - hash) + str.charCodeAt(i);
+    hash = hash & hash;
+  }
+  return Math.abs(hash);
+}
+
+function seededRandom(seed: number): number {
+  const s = (seed * 1103515245 + 12345) & 0x7fffffff;
+  return s / 0x7fffffff;
+}
+
 export function StockCard({ stock, rank }: StockCardProps) {
+  const [livePrice, setLivePrice] = useState(stock.currentPrice);
+  const [priceDirection, setPriceDirection] = useState<'up' | 'down' | null>(null);
+
+  useEffect(() => {
+    setLivePrice(stock.currentPrice);
+  }, [stock.currentPrice]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const now = Date.now();
+      const seed = hashString(stock.id) + Math.floor(now / 3000);
+      const random = seededRandom(seed);
+      const change = (random - 0.5) * stock.currentPrice * 0.003;
+      const newPrice = Math.max(10, Math.round(stock.currentPrice + change));
+
+      setLivePrice(prev => {
+        setPriceDirection(newPrice > prev ? 'up' : newPrice < prev ? 'down' : null);
+        return newPrice;
+      });
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [stock.id, stock.currentPrice]);
+
+  useEffect(() => {
+    if (priceDirection) {
+      const timeout = setTimeout(() => setPriceDirection(null), 500);
+      return () => clearTimeout(timeout);
+    }
+  }, [priceDirection]);
+
   const isPositive = stock.changePercent >= 0;
 
   return (
@@ -34,8 +80,11 @@ export function StockCard({ stock, rank }: StockCardProps) {
             </div>
           </div>
           <div className="text-right">
-            <div className="font-bold text-white">
-              {stock.currentPrice.toLocaleString()}원
+            <div className={`font-bold transition-colors duration-300 ${
+              priceDirection === 'up' ? 'text-[var(--stock-up)]' :
+              priceDirection === 'down' ? 'text-[var(--stock-down)]' : 'text-white'
+            }`}>
+              {livePrice.toLocaleString()}원
             </div>
             <div
               className={`text-sm font-medium ${

@@ -67,7 +67,7 @@ export async function GET(request: NextRequest) {
           lastTick: existing.last_tick ? new Date(existing.last_tick).getTime() : Date.now(),
         };
       }
-      const basePrice = (store.avg_price || 5000) * 10;
+      const basePrice = Math.round((store.avg_price || 5000) / 10);
       return initializeStockState(store.id, basePrice, seed);
     });
 

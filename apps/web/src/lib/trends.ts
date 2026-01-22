@@ -1059,7 +1059,7 @@ export function generateDynamicStocks(trends: TrendData[]): DynamicStock[] {
     const priceChange = (avgTrendChange + ratingBonus) * volatilityFactor * (0.8 + random() * 0.4);
     const changePercent = Math.round(priceChange * 100) / 100;
 
-    const basePrice = store.avgPrice > 0 ? store.avgPrice * 10 : 50000;
+    const basePrice = store.avgPrice > 0 ? Math.round(store.avgPrice / 10) : 50000;
     const currentPrice = Math.round(basePrice * (1 + changePercent / 100));
     const previousPrice = basePrice;
 
@@ -1096,7 +1096,7 @@ export function generateDynamicStocks(trends: TrendData[]): DynamicStock[] {
   });
 }
 
-export async function generateDynamicStocksFromDB(trends: TrendData[]): Promise<DynamicStock[]> {
+export async function generateDynamicStocksFromDB(trends: TrendData[], offset: number = 0, limit: number = 100): Promise<DynamicStock[]> {
   try {
     const { supabase } = await import('./supabase');
 
@@ -1105,7 +1105,7 @@ export async function generateDynamicStocksFromDB(trends: TrendData[]): Promise<
         .from('stores')
         .select('*')
         .order('review_count', { ascending: false })
-        .limit(100),
+        .range(offset, offset + limit - 1),
       supabase
         .from('stock_prices')
         .select('*'),
@@ -1196,7 +1196,7 @@ export async function generateDynamicStocksFromDB(trends: TrendData[]): Promise<
         const priceChange = (avgTrendChange + ratingBonus) * volatilityFactor * (0.8 + random() * 0.4);
         changePercent = Math.round(priceChange * 100) / 100;
 
-        const basePrice = (store.avg_price || 5000) > 0 ? (store.avg_price || 5000) * 10 : 50000;
+        const basePrice = (store.avg_price || 5000) > 0 ? Math.round((store.avg_price || 5000) / 10) : 50000;
         currentPrice = Math.round(basePrice * (1 + changePercent / 100));
         previousPrice = basePrice;
 
