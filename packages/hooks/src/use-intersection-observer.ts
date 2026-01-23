@@ -1,4 +1,4 @@
-import { useEffect, useState, RefObject } from "react";
+import { type RefObject, useEffect, useState } from "react";
 
 interface UseIntersectionObserverOptions extends IntersectionObserverInit {
   freezeOnceVisible?: boolean;
@@ -6,9 +6,14 @@ interface UseIntersectionObserverOptions extends IntersectionObserverInit {
 
 export function useIntersectionObserver(
   elementRef: RefObject<Element>,
-  options: UseIntersectionObserverOptions = {},
+  options: UseIntersectionObserverOptions = {}
 ): IntersectionObserverEntry | undefined {
-  const { threshold = 0, root = null, rootMargin = "0%", freezeOnceVisible = false } = options;
+  const {
+    threshold = 0,
+    root = null,
+    rootMargin = "0%",
+    freezeOnceVisible = false,
+  } = options;
 
   const [entry, setEntry] = useState<IntersectionObserverEntry>();
 
@@ -18,10 +23,15 @@ export function useIntersectionObserver(
     const node = elementRef?.current;
     const hasIOSupport = !!window.IntersectionObserver;
 
-    if (!hasIOSupport || frozen || !node) return;
+    if (!hasIOSupport || frozen || !node) {
+      return;
+    }
 
     const observerParams = { threshold, root, rootMargin };
-    const observer = new IntersectionObserver(([entry]) => setEntry(entry), observerParams);
+    const observer = new IntersectionObserver(
+      ([entry]) => setEntry(entry),
+      observerParams
+    );
 
     observer.observe(node);
 

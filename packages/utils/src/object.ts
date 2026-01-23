@@ -8,7 +8,7 @@ export function isEmpty(obj: Record<string, unknown>): boolean {
 
 export function pick<T extends Record<string, unknown>, K extends keyof T>(
   obj: T,
-  keys: K[],
+  keys: K[]
 ): Pick<T, K> {
   const result = {} as Pick<T, K>;
   for (const key of keys) {
@@ -21,7 +21,7 @@ export function pick<T extends Record<string, unknown>, K extends keyof T>(
 
 export function omit<T extends Record<string, unknown>, K extends keyof T>(
   obj: T,
-  keys: K[],
+  keys: K[]
 ): Omit<T, K> {
   const result = { ...obj };
   for (const key of keys) {
@@ -34,14 +34,21 @@ export function deepMerge<T extends Record<string, unknown>>(
   target: T,
   ...sources: Partial<T>[]
 ): T {
-  if (!sources.length) return target;
+  if (!sources.length) {
+    return target;
+  }
   const source = sources.shift();
 
   if (isObject(target) && isObject(source)) {
     for (const key in source) {
       if (isObject(source[key])) {
-        if (!target[key]) Object.assign(target, { [key]: {} });
-        deepMerge(target[key] as Record<string, unknown>, source[key] as Record<string, unknown>);
+        if (!target[key]) {
+          Object.assign(target, { [key]: {} });
+        }
+        deepMerge(
+          target[key] as Record<string, unknown>,
+          source[key] as Record<string, unknown>
+        );
       } else {
         Object.assign(target, { [key]: source[key] });
       }
@@ -58,7 +65,7 @@ function isObject(item: unknown): item is Record<string, unknown> {
 export function getNestedValue<T>(
   obj: Record<string, unknown>,
   path: string,
-  defaultValue?: T,
+  defaultValue?: T
 ): T | undefined {
   const keys = path.split(".");
   let result: unknown = obj;
@@ -77,11 +84,13 @@ export function getNestedValue<T>(
 export function setNestedValue(
   obj: Record<string, unknown>,
   path: string,
-  value: unknown,
+  value: unknown
 ): void {
   const keys = path.split(".");
   const lastKey = keys.pop();
-  if (!lastKey) return;
+  if (!lastKey) {
+    return;
+  }
 
   let current: Record<string, unknown> = obj;
 

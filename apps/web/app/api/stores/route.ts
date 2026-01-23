@@ -1,33 +1,34 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from "next/server";
 import {
-  getAllStores,
-  searchStores,
-  getStoresByCategory,
-  getPopularStores,
   addCommunityStore,
+  getPopularStores,
   getStoreStats,
-} from '@/lib/stores';
-import type { StoreCategory, StoreSearchOptions } from '@/types/store';
+  getStoresByCategory,
+  searchStores,
+} from "@/lib/stores";
+import type { StoreCategory, StoreSearchOptions } from "@/types/store";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
 
-    const query = searchParams.get('query') || undefined;
-    const category = searchParams.get('category') as StoreCategory | undefined;
-    const subCategory = searchParams.get('subCategory') || undefined;
-    const verified = searchParams.get('verified')
-      ? searchParams.get('verified') === 'true'
+    const query = searchParams.get("query") || undefined;
+    const category = searchParams.get("category") as StoreCategory | undefined;
+    const subCategory = searchParams.get("subCategory") || undefined;
+    const verified = searchParams.get("verified")
+      ? searchParams.get("verified") === "true"
       : undefined;
-    const sortBy = (searchParams.get('sortBy') as StoreSearchOptions['sortBy']) || 'rating';
-    const sortOrder = (searchParams.get('sortOrder') as 'asc' | 'desc') || 'desc';
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const limit = parseInt(searchParams.get('limit') || '20', 10);
-    const popular = searchParams.get('popular') === 'true';
-    const stats = searchParams.get('stats') === 'true';
+    const sortBy =
+      (searchParams.get("sortBy") as StoreSearchOptions["sortBy"]) || "rating";
+    const sortOrder =
+      (searchParams.get("sortOrder") as "asc" | "desc") || "desc";
+    const page = Number.parseInt(searchParams.get("page") || "1", 10);
+    const limit = Number.parseInt(searchParams.get("limit") || "20", 10);
+    const popular = searchParams.get("popular") === "true";
+    const stats = searchParams.get("stats") === "true";
 
     if (stats) {
       const storeStats = await getStoreStats();
@@ -38,7 +39,10 @@ export async function GET(request: NextRequest) {
     }
 
     if (popular) {
-      const popularLimit = parseInt(searchParams.get('limit') || '10', 10);
+      const popularLimit = Number.parseInt(
+        searchParams.get("limit") || "10",
+        10
+      );
       const popularStores = await getPopularStores(popularLimit);
       return NextResponse.json({
         success: true,
@@ -78,11 +82,11 @@ export async function GET(request: NextRequest) {
       data: result,
     });
   } catch (error) {
-    console.error('Store API error:', error);
+    console.error("Store API error:", error);
     return NextResponse.json(
       {
         success: false,
-        error: 'Failed to fetch stores',
+        error: "Failed to fetch stores",
       },
       { status: 500 }
     );
@@ -95,19 +99,20 @@ export async function POST(request: NextRequest) {
 
     const { name, category, address, coordinates, products, avgPrice } = body;
 
-    if (!name || !category || !address || !coordinates || !products) {
+    if (!(name && category && address && coordinates && products)) {
       return NextResponse.json(
         {
           success: false,
-          error: 'Missing required fields: name, category, address, coordinates, products',
+          error:
+            "Missing required fields: name, category, address, coordinates, products",
         },
         { status: 400 }
       );
     }
 
     if (
-      typeof coordinates.lat !== 'number' ||
-      typeof coordinates.lng !== 'number' ||
+      typeof coordinates.lat !== "number" ||
+      typeof coordinates.lng !== "number" ||
       coordinates.lat < -90 ||
       coordinates.lat > 90 ||
       coordinates.lng < -180 ||
@@ -116,7 +121,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: 'Invalid coordinates',
+          error: "Invalid coordinates",
         },
         { status: 400 }
       );
@@ -142,14 +147,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       data: newStore,
-      message: '매장이 성공적으로 등록되었습니다. 검토 후 승인됩니다.',
+      message: "매장이 성공적으로 등록되었습니다. 검토 후 승인됩니다.",
     });
   } catch (error) {
-    console.error('Store creation error:', error);
+    console.error("Store creation error:", error);
     return NextResponse.json(
       {
         success: false,
-        error: 'Failed to create store',
+        error: "Failed to create store",
       },
       { status: 500 }
     );

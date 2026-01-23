@@ -1,23 +1,22 @@
-import { cache, cacheKey, CACHE_TTL, withCache } from './cache';
-import { scrapeCUInventory, scrapeGS25Inventory } from './external/scraper';
 import type {
+  CreateReportRequest,
   Inventory,
   InventoryStatus,
-  InventorySource,
   Report,
-  ReportType,
-  CreateReportRequest,
   StoreWithInventory,
-  getConfidenceLevel,
-} from '@/types/inventory';
-import { getAllStores, calculateDistance } from './stores';
+} from "@/types/inventory";
+import { CACHE_TTL, cache, cacheKey } from "./cache";
+import { scrapeCUInventory, scrapeGS25Inventory } from "./external/scraper";
+import { calculateDistance, getAllStores } from "./stores";
 
 const inventoryStore = new Map<string, Inventory>();
 const reportStore = new Map<string, Report>();
 
 export async function getInventory(storeId: string): Promise<Inventory> {
   const cached = cache.get<Inventory>(cacheKey.inventory(storeId));
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
 
   let inventory = inventoryStore.get(storeId);
 
@@ -28,14 +27,19 @@ export async function getInventory(storeId: string): Promise<Inventory> {
 
   const age = Date.now() - inventory.lastReported;
   if (age > 30 * 60 * 1000) {
-    inventory.confidence = Math.max(10, inventory.confidence - Math.floor(age / (10 * 60 * 1000)) * 5);
+    inventory.confidence = Math.max(
+      10,
+      inventory.confidence - Math.floor(age / (10 * 60 * 1000)) * 5
+    );
   }
 
   cache.set(cacheKey.inventory(storeId), inventory, CACHE_TTL.INVENTORY);
   return inventory;
 }
 
-export async function getBatchInventory(storeIds: string[]): Promise<Record<string, Inventory>> {
+export async function getBatchInventory(
+  storeIds: string[]
+): Promise<Record<string, Inventory>> {
   const result: Record<string, Inventory> = {};
 
   await Promise.all(
@@ -49,7 +53,7 @@ export async function getBatchInventory(storeIds: string[]): Promise<Record<stri
 
 export async function updateInventory(
   storeId: string,
-  update: Partial<Omit<Inventory, 'storeId'>>
+  update: Partial<Omit<Inventory, "storeId">>
 ): Promise<Inventory> {
   const current = await getInventory(storeId);
 
@@ -84,7 +88,7 @@ export async function createReport(
 
   reportStore.set(report.id, report);
 
-  if (request.type === 'inventory' && request.data.status) {
+  if (request.type === "inventory" && request.data.status) {
     await applyReportToInventory(request.storeId, request.data);
   }
 
@@ -93,13 +97,15 @@ export async function createReport(
 
 export async function voteReport(
   reportId: string,
-  userId: string,
-  voteType: 'up' | 'down'
+  _userId: string,
+  voteType: "up" | "down"
 ): Promise<Report | null> {
   const report = reportStore.get(reportId);
-  if (!report) return null;
+  if (!report) {
+    return null;
+  }
 
-  if (voteType === 'up') {
+  if (voteType === "up") {
     report.upvotes++;
   } else {
     report.downvotes++;
@@ -131,12 +137,12 @@ async function applyReportToInventory(
     waitTime: data.waitTime ?? current.waitTime,
     stockLevel: data.stockLevel ?? current.stockLevel,
     confidence: newConfidence,
-    source: 'community',
+    source: "community",
     reportCount: current.reportCount + 1,
   });
 }
 
-export function getStoreReports(storeId: string, limit: number = 10): Report[] {
+export function getStoreReports(storeId: string, limit = 10): Report[] {
   const reports: Report[] = [];
 
   for (const report of reportStore.values()) {
@@ -145,25 +151,28 @@ export function getStoreReports(storeId: string, limit: number = 10): Report[] {
     }
   }
 
-  return reports
-    .sort((a, b) => b.createdAt - a.createdAt)
-    .slice(0, limit);
+  return reports.sort((a, b) => b.createdAt - a.createdAt).slice(0, limit);
 }
 
 export async function getNearbyStoresWithInventory(
   lat: number,
   lng: number,
-  radius: number = 5000,
-  limit: number = 20
+  radius = 5000,
+  limit = 20
 ): Promise<StoreWithInventory[]> {
   const stores = await getAllStores();
   const result: StoreWithInventory[] = [];
 
   const nearbyStores = stores
-    .filter((store) => store.category !== 'online')
+    .filter((store) => store.category !== "online")
     .map((store) => ({
       ...store,
-      distance: calculateDistance(lat, lng, store.coordinates.lat, store.coordinates.lng),
+      distance: calculateDistance(
+        lat,
+        lng,
+        store.coordinates.lat,
+        store.coordinates.lng
+      ),
     }))
     .filter((store) => store.distance <= radius)
     .sort((a, b) => a.distance - b.distance)
@@ -186,45 +195,51 @@ export async function getNearbyStoresWithInventory(
 }
 
 export async function syncInventoryFromScraping(): Promise<number> {
-  let updated = 0;
+  const updated = 0;
 
   try {
-    const cuData = await scrapeCUInventory();
-    const gs25Data = await scrapeGS25Inventory();
-
+    const _cuData = await scrapeCUInventory();
+    const _gs25Data = await scrapeGS25Inventory();
   } catch (error) {
-    console.error('Inventory sync error:', error);
+    console.error("Inventory sync error:", error);
   }
 
   return updated;
 }
 
 function generateInitialInventory(storeId: string): Inventory {
-  const statuses: InventoryStatus[] = ['available', 'available', 'available', 'low_stock', 'sold_out'];
-  const randomStatus = statuses[Math.floor(Math.random() * statuses.length)] || 'available';
+  const statuses: InventoryStatus[] = [
+    "available",
+    "available",
+    "available",
+    "low_stock",
+    "sold_out",
+  ];
+  const randomStatus =
+    statuses[Math.floor(Math.random() * statuses.length)] || "available";
 
   const hour = new Date().getHours();
   let status: InventoryStatus = randomStatus;
 
-  if ((hour >= 12 && hour <= 14) || (hour >= 18 && hour <= 20)) {
-    if (Math.random() > 0.6) {
-      status = Math.random() > 0.5 ? 'sold_out' : 'low_stock';
-    }
+  if (
+    ((hour >= 12 && hour <= 14) || (hour >= 18 && hour <= 20)) &&
+    Math.random() > 0.6
+  ) {
+    status = Math.random() > 0.5 ? "sold_out" : "low_stock";
   }
 
-  if (hour >= 9 && hour <= 11) {
-    if (Math.random() > 0.3) {
-      status = 'available';
-    }
+  if (hour >= 9 && hour <= 11 && Math.random() > 0.3) {
+    status = "available";
   }
 
   return {
     storeId,
     status,
-    waitTime: status === 'available' ? undefined : Math.floor(Math.random() * 30) + 5,
-    stockLevel: status === 'available' ? 80 : status === 'low_stock' ? 30 : 0,
+    waitTime:
+      status === "available" ? undefined : Math.floor(Math.random() * 30) + 5,
+    stockLevel: status === "available" ? 80 : status === "low_stock" ? 30 : 0,
     confidence: 50,
-    source: 'system',
+    source: "system",
     lastReported: Date.now() - Math.floor(Math.random() * 30 * 60 * 1000),
     reportCount: 0,
   };
@@ -246,19 +261,21 @@ export async function getInventoryStats(): Promise<{
   let totalConfidence = 0;
 
   for (const store of stores) {
-    if (store.category === 'online') continue;
+    if (store.category === "online") {
+      continue;
+    }
 
     const inventory = await getInventory(store.id);
     totalConfidence += inventory.confidence;
 
     switch (inventory.status) {
-      case 'available':
+      case "available":
         available++;
         break;
-      case 'low_stock':
+      case "low_stock":
         lowStock++;
         break;
-      case 'sold_out':
+      case "sold_out":
         soldOut++;
         break;
       default:
@@ -266,7 +283,7 @@ export async function getInventoryStats(): Promise<{
     }
   }
 
-  const offlineCount = stores.filter((s) => s.category !== 'online').length;
+  const offlineCount = stores.filter((s) => s.category !== "online").length;
 
   return {
     total: offlineCount,
@@ -274,6 +291,7 @@ export async function getInventoryStats(): Promise<{
     lowStock,
     soldOut,
     unknown,
-    avgConfidence: offlineCount > 0 ? Math.round(totalConfidence / offlineCount) : 0,
+    avgConfidence:
+      offlineCount > 0 ? Math.round(totalConfidence / offlineCount) : 0,
   };
 }

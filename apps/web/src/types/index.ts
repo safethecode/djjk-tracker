@@ -1,5 +1,5 @@
-export * from './store';
-export * from './inventory';
+export * from "./inventory";
+export * from "./store";
 
 export interface User {
   id: string;
@@ -37,7 +37,7 @@ export interface Stock {
   avgRating: number;
 }
 
-export type StockCategory = 'bluechip' | 'mid' | 'small' | 'theme' | 'etf';
+export type StockCategory = "bluechip" | "mid" | "small" | "theme" | "etf";
 
 export interface PricePoint {
   timestamp: number;
@@ -90,13 +90,13 @@ export interface Prediction {
   description: string;
   options: PredictionOption[];
   endDate: number;
-  status: 'active' | 'closed' | 'resolved';
+  status: "active" | "closed" | "resolved";
   totalParticipants: number;
   correctOptionId?: string;
   category: PredictionCategory;
 }
 
-export type PredictionCategory = 'trend' | 'celeb' | 'product' | 'event';
+export type PredictionCategory = "trend" | "celeb" | "product" | "event";
 
 export interface PredictionOption {
   id: string;
@@ -110,7 +110,7 @@ export interface PredictionRecord {
   optionId: string;
   betAmount: number;
   createdAt: number;
-  result?: 'win' | 'lose' | 'pending';
+  result?: "win" | "lose" | "pending";
   payout?: number;
 }
 
@@ -122,13 +122,18 @@ export interface FOMOIndex {
   timestamp: number;
 }
 
-export type FOMOLevel = 'extreme_fear' | 'fear' | 'neutral' | 'greed' | 'extreme_greed';
+export type FOMOLevel =
+  | "extreme_fear"
+  | "fear"
+  | "neutral"
+  | "greed"
+  | "extreme_greed";
 
 export interface FOMOFactor {
   name: string;
   value: number;
   unit?: string;
-  trend: 'up' | 'down' | 'neutral';
+  trend: "up" | "down" | "neutral";
 }
 
 export interface MarketNews {
@@ -136,7 +141,7 @@ export interface MarketNews {
   title: string;
   content: string;
   timestamp: number;
-  sentiment: 'bullish' | 'bearish' | 'neutral';
+  sentiment: "bullish" | "bearish" | "neutral";
   tags: string[];
 }
 
@@ -164,7 +169,7 @@ export interface APIResponse<T> {
   error?: string;
 }
 
-export type TrendPeriod = '15M' | '1H' | '4H' | '1D' | '1W' | '1M';
+export type TrendPeriod = "15M" | "1H" | "4H" | "1D" | "1W" | "1M";
 
 export interface TrendHistoryPoint {
   date: string;
@@ -210,7 +215,7 @@ export interface NewsItem {
   link: string;
   pubDate: string;
   timestamp: number;
-  sentiment: 'bullish' | 'bearish' | 'neutral';
+  sentiment: "bullish" | "bearish" | "neutral";
 }
 
 export interface TrendsData {

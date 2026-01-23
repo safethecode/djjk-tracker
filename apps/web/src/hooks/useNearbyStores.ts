@@ -1,15 +1,19 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import { useGeolocation } from './useGeolocation';
-import type { StoreSummary, StoreCategory, NearbySearchOptions } from '@/types/store';
-import type { StoreWithInventory } from '@/types/inventory';
+import { useCallback, useEffect, useState } from "react";
+import type { StoreWithInventory } from "@/types/inventory";
+import type {
+  NearbySearchOptions,
+  StoreCategory,
+  StoreSummary,
+} from "@/types/store";
+import { useGeolocation } from "./useGeolocation";
 
 interface UseNearbyStoresOptions {
   radius?: number;
   category?: StoreCategory;
   limit?: number;
-  sortBy?: NearbySearchOptions['sortBy'];
+  sortBy?: NearbySearchOptions["sortBy"];
   includeInventory?: boolean;
   autoFetch?: boolean;
 }
@@ -27,7 +31,7 @@ export function useNearbyStores(options: UseNearbyStoresOptions = {}) {
     radius = 5000,
     category,
     limit = 20,
-    sortBy = 'distance',
+    sortBy = "distance",
     includeInventory = false,
     autoFetch = true,
   } = options;
@@ -56,7 +60,9 @@ export function useNearbyStores(options: UseNearbyStoresOptions = {}) {
           sortBy,
         });
 
-        if (category) params.append('category', category);
+        if (category) {
+          params.append("category", category);
+        }
 
         if (includeInventory) {
           endpoint = `/api/inventory?${params}`;
@@ -68,7 +74,7 @@ export function useNearbyStores(options: UseNearbyStoresOptions = {}) {
         const data = await response.json();
 
         if (!data.success) {
-          throw new Error(data.error || 'Failed to fetch nearby stores');
+          throw new Error(data.error || "Failed to fetch nearby stores");
         }
 
         setState({
@@ -82,7 +88,7 @@ export function useNearbyStores(options: UseNearbyStoresOptions = {}) {
         setState((prev) => ({
           ...prev,
           loading: false,
-          error: error instanceof Error ? error.message : 'Unknown error',
+          error: error instanceof Error ? error.message : "Unknown error",
         }));
       }
     },

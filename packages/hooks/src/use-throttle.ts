@@ -1,8 +1,8 @@
-import { useRef, useEffect, useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 export function useThrottle<T extends (...args: unknown[]) => unknown>(
   callback: T,
-  delay = 500,
+  delay = 500
 ): T {
   const lastRun = useRef(Date.now());
   const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
@@ -27,15 +27,12 @@ export function useThrottle<T extends (...args: unknown[]) => unknown>(
         if (timeoutRef.current) {
           clearTimeout(timeoutRef.current);
         }
-        timeoutRef.current = setTimeout(
-          () => {
-            callback(...args);
-            lastRun.current = Date.now();
-          },
-          delay - timeSinceLastRun,
-        );
+        timeoutRef.current = setTimeout(() => {
+          callback(...args);
+          lastRun.current = Date.now();
+        }, delay - timeSinceLastRun);
       }
     }) as T,
-    [callback, delay],
+    []
   );
 }

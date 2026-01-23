@@ -1,18 +1,19 @@
-import { NextResponse } from 'next/server';
-import { STOCKS } from '@/lib/constants';
+import { NextResponse } from "next/server";
+import { STOCKS } from "@/lib/constants";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const category = searchParams.get('category');
-  const sortBy = searchParams.get('sortBy') || 'change';
-  const limit = parseInt(searchParams.get('limit') || '10');
+  const category = searchParams.get("category");
+  const sortBy = searchParams.get("sortBy") || "change";
+  const limit = Number.parseInt(searchParams.get("limit") || "10", 10);
 
   let stocks = [...STOCKS];
 
   stocks = stocks.map((stock) => {
     const priceNoise = (Math.random() - 0.5) * stock.currentPrice * 0.02;
     const newPrice = Math.round(stock.currentPrice + priceNoise);
-    const newChangePercent = ((newPrice - stock.previousPrice) / stock.previousPrice) * 100;
+    const newChangePercent =
+      ((newPrice - stock.previousPrice) / stock.previousPrice) * 100;
 
     return {
       ...stock,
@@ -24,18 +25,18 @@ export async function GET(request: Request) {
     };
   });
 
-  if (category && category !== 'all') {
+  if (category && category !== "all") {
     stocks = stocks.filter((s) => s.category === category);
   }
 
   switch (sortBy) {
-    case 'change':
+    case "change":
       stocks.sort((a, b) => b.changePercent - a.changePercent);
       break;
-    case 'volume':
+    case "volume":
       stocks.sort((a, b) => b.volume - a.volume);
       break;
-    case 'rating':
+    case "rating":
       stocks.sort((a, b) => b.avgRating - a.avgRating);
       break;
     default:

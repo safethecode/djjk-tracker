@@ -1,38 +1,42 @@
-import bundleAnalyzer from '@next/bundle-analyzer';
-import { createSecureHeaders } from 'next-secure-headers';
+import bundleAnalyzer from "@next/bundle-analyzer";
+import { createSecureHeaders } from "next-secure-headers";
 
 const withBundleAnalyzer = bundleAnalyzer({
-  enabled: process.env.ANALYZE === 'true',
+  enabled: process.env.ANALYZE === "true",
 });
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   experimental: {
-    optimizePackageImports: ['lucide-react'],
+    optimizePackageImports: ["lucide-react"],
   },
   compiler: {
-    removeConsole: process.env.NODE_ENV === 'production',
+    removeConsole: process.env.NODE_ENV === "production",
   },
   async headers() {
     return [
       {
-        source: '/:path*',
+        source: "/:path*",
         headers: createSecureHeaders({
           contentSecurityPolicy: {
             directives: {
               defaultSrc: ["'self'"],
               styleSrc: ["'self'", "'unsafe-inline'"],
               scriptSrc: ["'self'", "'unsafe-eval'", "'unsafe-inline'"],
-              imgSrc: ["'self'", 'data:', 'https:'],
-              fontSrc: ["'self'", 'data:'],
-              connectSrc: ["'self'", 'https://vitals.vercel-insights.com', 'https://*.supabase.co'],
+              imgSrc: ["'self'", "data:", "https:"],
+              fontSrc: ["'self'", "data:"],
+              connectSrc: [
+                "'self'",
+                "https://vitals.vercel-insights.com",
+                "https://*.supabase.co",
+              ],
             },
           },
           forceHTTPSRedirect: [
             true,
-            { maxAge: 63072000, includeSubDomains: true },
+            { maxAge: 63_072_000, includeSubDomains: true },
           ],
-          referrerPolicy: 'same-origin',
+          referrerPolicy: "same-origin",
         }),
       },
     ];

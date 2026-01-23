@@ -1,21 +1,26 @@
 export type StoreCategory =
-  | 'cafe'
-  | 'convenience'
-  | 'department'
-  | 'bakery'
-  | 'popup'
-  | 'blood_donation'
-  | 'mart'
-  | 'online';
+  | "cafe"
+  | "convenience"
+  | "department"
+  | "bakery"
+  | "popup"
+  | "blood_donation"
+  | "mart"
+  | "online";
 
 export type DataSource =
-  | 'kakao'
-  | 'naver'
-  | 'public_data'
-  | 'community'
-  | 'manual';
+  | "kakao"
+  | "naver"
+  | "public_data"
+  | "community"
+  | "manual";
 
-export type ConvenienceStoreBrand = 'CU' | 'GS25' | '7-Eleven' | 'Emart24' | 'other';
+export type ConvenienceStoreBrand =
+  | "CU"
+  | "GS25"
+  | "7-Eleven"
+  | "Emart24"
+  | "other";
 
 export interface Coordinates {
   lat: number;
@@ -87,7 +92,7 @@ export interface NearbySearchOptions {
   radius?: number;
   category?: StoreCategory;
   limit?: number;
-  sortBy?: 'distance' | 'rating' | 'price';
+  sortBy?: "distance" | "rating" | "price";
 }
 
 export interface StoreSearchOptions {
@@ -95,8 +100,8 @@ export interface StoreSearchOptions {
   category?: StoreCategory;
   subCategory?: string;
   verified?: boolean;
-  sortBy?: 'name' | 'rating' | 'price' | 'createdAt';
-  sortOrder?: 'asc' | 'desc';
+  sortBy?: "name" | "rating" | "price" | "createdAt";
+  sortOrder?: "asc" | "desc";
   page?: number;
   limit?: number;
 }
@@ -116,31 +121,31 @@ export interface StoreCategoryInfo {
 }
 
 export const STORE_CATEGORY_LABELS: Record<StoreCategory, string> = {
-  cafe: '카페',
-  convenience: '편의점',
-  department: '백화점',
-  bakery: '베이커리',
-  popup: '팝업스토어',
-  blood_donation: '헌혈의집',
-  mart: '대형마트',
-  online: '온라인',
+  cafe: "카페",
+  convenience: "편의점",
+  department: "백화점",
+  bakery: "베이커리",
+  popup: "팝업스토어",
+  blood_donation: "헌혈의집",
+  mart: "대형마트",
+  online: "온라인",
 };
 
 export const STORE_CATEGORY_ICONS: Record<StoreCategory, string> = {
-  cafe: '☕',
-  convenience: '🏪',
-  department: '🏬',
-  bakery: '🥐',
-  popup: '🎪',
-  blood_donation: '🩸',
-  mart: '🛒',
-  online: '🌐',
+  cafe: "☕",
+  convenience: "🏪",
+  department: "🏬",
+  bakery: "🥐",
+  popup: "🎪",
+  blood_donation: "🩸",
+  mart: "🛒",
+  online: "🌐",
 };
 
 export const CONVENIENCE_BRAND_COLORS: Record<ConvenienceStoreBrand, string> = {
-  CU: '#652d90',
-  GS25: '#0066b3',
-  '7-Eleven': '#008f4c',
-  Emart24: '#ffc600',
-  other: '#6b7280',
+  CU: "#652d90",
+  GS25: "#0066b3",
+  "7-Eleven": "#008f4c",
+  Emart24: "#ffc600",
+  other: "#6b7280",
 };

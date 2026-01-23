@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { useAuth } from '@/hooks/useAuth';
-import { LoginModal } from '@/components/common/LoginModal';
-import { LogOut, ChevronRight, Loader2 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import { ChevronRight, Loader2, LogOut } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { LoginModal } from "@/components/common/LoginModal";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function ProfilePage() {
   const { user, isLoggedIn, isLoading, logout, sendOtp, verifyOtp } = useAuth();
@@ -14,26 +14,31 @@ export default function ProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="px-4 py-4 flex items-center justify-center min-h-[50vh]">
-        <Loader2 className="animate-spin text-[var(--text-tertiary)]" size={32} />
+      <div className="flex min-h-[50vh] items-center justify-center px-4 py-4">
+        <Loader2
+          className="animate-spin text-[var(--text-tertiary)]"
+          size={32}
+        />
       </div>
     );
   }
 
-  if (!isLoggedIn || !user) {
+  if (!(isLoggedIn && user)) {
     return (
       <div className="px-4 py-4">
-        <div className="flex flex-col items-center justify-center min-h-[60vh]">
-          <div className="w-20 h-20 rounded-full bg-[var(--card-border)] flex items-center justify-center mb-4">
+        <div className="flex min-h-[60vh] flex-col items-center justify-center">
+          <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-[var(--card-border)]">
             <span className="text-3xl text-[var(--text-tertiary)]">?</span>
           </div>
-          <h2 className="text-xl font-bold text-white mb-2">로그인이 필요합니다</h2>
-          <p className="text-sm text-[var(--text-secondary)] text-center mb-6">
+          <h2 className="mb-2 font-bold text-white text-xl">
+            로그인이 필요합니다
+          </h2>
+          <p className="mb-6 text-center text-[var(--text-secondary)] text-sm">
             로그인하고 두쫀쿠 투자를 시작하세요
           </p>
           <button
+            className="rounded-xl bg-[var(--accent-primary)] px-6 py-3 font-medium text-white"
             onClick={() => setShowLoginModal(true)}
-            className="px-6 py-3 rounded-xl font-medium bg-[var(--accent-primary)] text-white"
           >
             시작하기
           </button>
@@ -51,62 +56,66 @@ export default function ProfilePage() {
   return (
     <div className="px-4 py-4">
       <div className="mb-6">
-        <h1 className="text-xl font-bold text-white mb-1">프로필</h1>
-        <p className="text-sm text-[var(--text-secondary)]">
+        <h1 className="mb-1 font-bold text-white text-xl">프로필</h1>
+        <p className="text-[var(--text-secondary)] text-sm">
           내 계정 정보를 확인하세요
         </p>
       </div>
       <div className="card mb-4">
-        <div className="flex items-center gap-4 mb-4">
-          <div className="w-14 h-14 rounded-full bg-[var(--accent-primary)] flex items-center justify-center">
-            <span className="text-white text-xl font-bold">
+        <div className="mb-4 flex items-center gap-4">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent-primary)]">
+            <span className="font-bold text-white text-xl">
               {user.nickname.charAt(0)}
             </span>
           </div>
           <div>
-            <h2 className="text-lg font-bold text-white">{user.nickname}</h2>
-            <p className="text-sm text-[var(--text-tertiary)]">
+            <h2 className="font-bold text-lg text-white">{user.nickname}</h2>
+            <p className="text-[var(--text-tertiary)] text-sm">
               예측 {user.predictions?.length || 0}회 참여
             </p>
           </div>
         </div>
-        <div className="flex items-center justify-between pt-4 border-t border-[var(--card-border)]">
+        <div className="flex items-center justify-between border-[var(--card-border)] border-t pt-4">
           <div>
-            <div className="text-xs text-[var(--text-tertiary)] mb-1">보유 코인</div>
-            <div className="text-2xl font-bold text-white">
+            <div className="mb-1 text-[var(--text-tertiary)] text-xs">
+              보유 코인
+            </div>
+            <div className="font-bold text-2xl text-white">
               {user.coins.toLocaleString()}
             </div>
           </div>
           <div className="text-right">
-            <div className="text-xs text-[var(--text-tertiary)] mb-1">보유 종목</div>
-            <div className="text-2xl font-bold text-white">
+            <div className="mb-1 text-[var(--text-tertiary)] text-xs">
+              보유 종목
+            </div>
+            <div className="font-bold text-2xl text-white">
               {user.portfolio?.length || 0}개
             </div>
           </div>
         </div>
       </div>
-      <div className="card p-0 overflow-hidden mb-4">
+      <div className="card mb-4 overflow-hidden p-0">
         <Link
+          className="flex items-center justify-between border-[var(--card-border)] border-b px-4 py-4 transition-colors hover:bg-[var(--divider)]"
           href="/portfolio"
-          className="flex items-center justify-between px-4 py-4 border-b border-[var(--card-border)] hover:bg-[var(--divider)] transition-colors"
         >
           <span className="text-[var(--text-secondary)]">내 포트폴리오</span>
-          <ChevronRight size={18} className="text-[var(--text-tertiary)]" />
+          <ChevronRight className="text-[var(--text-tertiary)]" size={18} />
         </Link>
         <Link
+          className="flex items-center justify-between px-4 py-4 transition-colors hover:bg-[var(--divider)]"
           href="/leaderboard"
-          className="flex items-center justify-between px-4 py-4 hover:bg-[var(--divider)] transition-colors"
         >
           <span className="text-[var(--text-secondary)]">랭킹</span>
-          <ChevronRight size={18} className="text-[var(--text-tertiary)]" />
+          <ChevronRight className="text-[var(--text-tertiary)]" size={18} />
         </Link>
       </div>
       <button
+        className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--card-border)] py-3 text-[var(--text-tertiary)] transition-colors hover:bg-[var(--divider)]"
         onClick={() => {
           logout();
-          router.push('/');
+          router.push("/");
         }}
-        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-[var(--card-border)] text-[var(--text-tertiary)] hover:bg-[var(--divider)] transition-colors"
       >
         <LogOut size={18} />
         <span>로그아웃</span>

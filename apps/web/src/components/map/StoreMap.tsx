@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { useEffect, useRef, useState } from 'react';
-import { Loader2 } from 'lucide-react';
-import type { StoreSummary } from '@/types/store';
-import type { StoreWithInventory } from '@/types/inventory';
-import { STORE_CATEGORY_ICONS, STORE_CATEGORY_LABELS } from '@/types/store';
-import { INVENTORY_STATUS_COLORS } from '@/types/inventory';
+import { Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type { StoreWithInventory } from "@/types/inventory";
+import { INVENTORY_STATUS_COLORS } from "@/types/inventory";
+import type { StoreSummary } from "@/types/store";
+import { STORE_CATEGORY_ICONS } from "@/types/store";
 
 declare global {
   interface Window {
@@ -16,10 +16,18 @@ declare global {
         LatLng: new (lat: number, lng: number) => KakaoLatLng;
         Marker: new (options: KakaoMarkerOptions) => KakaoMarker;
         InfoWindow: new (options: KakaoInfoWindowOptions) => KakaoInfoWindow;
-        CustomOverlay: new (options: KakaoCustomOverlayOptions) => KakaoCustomOverlay;
-        MarkerClusterer: new (options: KakaoClustererOptions) => KakaoMarkerClusterer;
+        CustomOverlay: new (
+          options: KakaoCustomOverlayOptions
+        ) => KakaoCustomOverlay;
+        MarkerClusterer: new (
+          options: KakaoClustererOptions
+        ) => KakaoMarkerClusterer;
         event: {
-          addListener: (target: unknown, type: string, handler: () => void) => void;
+          addListener: (
+            target: unknown,
+            type: string,
+            handler: () => void
+          ) => void;
         };
       };
     };
@@ -103,20 +111,20 @@ export function StoreMap({
   level = 5,
   onStoreSelect,
   showInventory = false,
-  className = '',
+  className = "",
 }: StoreMapProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<KakaoMap | null>(null);
   const markersRef = useRef<KakaoMarker[]>([]);
   const overlaysRef = useRef<KakaoCustomOverlay[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [selectedStore, setSelectedStore] = useState<string | null>(null);
+  const [_selectedStore, setSelectedStore] = useState<string | null>(null);
 
   useEffect(() => {
     const kakaoApiKey = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;
 
     if (!kakaoApiKey) {
-      console.warn('Kakao JavaScript API key not found');
+      console.warn("Kakao JavaScript API key not found");
       return;
     }
 
@@ -125,7 +133,7 @@ export function StoreMap({
       return;
     }
 
-    const script = document.createElement('script');
+    const script = document.createElement("script");
     script.src = `//dapi.kakao.com/v2/maps/sdk.js?appkey=${kakaoApiKey}&autoload=false&libraries=clusterer`;
     script.async = true;
     script.onload = () => {
@@ -133,12 +141,13 @@ export function StoreMap({
     };
     document.head.appendChild(script);
 
-    return () => {
-    };
+    return () => {};
   }, []);
 
   useEffect(() => {
-    if (!isLoaded || !mapContainerRef.current) return;
+    if (!(isLoaded && mapContainerRef.current)) {
+      return;
+    }
 
     const { kakao } = window;
     const mapCenter = new kakao.maps.LatLng(center.lat, center.lng);
@@ -152,7 +161,9 @@ export function StoreMap({
   }, [isLoaded, center.lat, center.lng, level]);
 
   useEffect(() => {
-    if (!isLoaded || !mapRef.current) return;
+    if (!(isLoaded && mapRef.current)) {
+      return;
+    }
 
     const { kakao } = window;
     const map = mapRef.current;
@@ -163,10 +174,14 @@ export function StoreMap({
     overlaysRef.current = [];
 
     stores.forEach((store) => {
-      const isStoreWithInventory = 'storeId' in store;
+      const isStoreWithInventory = "storeId" in store;
       const coords = store.coordinates;
-      const storeName = isStoreWithInventory ? (store as StoreWithInventory).storeName : (store as StoreSummary).name;
-      const storeId = isStoreWithInventory ? (store as StoreWithInventory).storeId : (store as StoreSummary).id;
+      const storeName = isStoreWithInventory
+        ? (store as StoreWithInventory).storeName
+        : (store as StoreSummary).name;
+      const storeId = isStoreWithInventory
+        ? (store as StoreWithInventory).storeId
+        : (store as StoreSummary).id;
       const category = store.category;
 
       const position = new kakao.maps.LatLng(coords.lat, coords.lng);
@@ -176,9 +191,10 @@ export function StoreMap({
         map,
       });
 
-      let statusColor = '#6b7280';
-      if (showInventory && 'inventory' in store && store.inventory) {
-        statusColor = INVENTORY_STATUS_COLORS[store.inventory.status] || statusColor;
+      let statusColor = "#6b7280";
+      if (showInventory && "inventory" in store && store.inventory) {
+        statusColor =
+          INVENTORY_STATUS_COLORS[store.inventory.status] || statusColor;
       }
 
       const overlayContent = `
@@ -192,7 +208,7 @@ export function StoreMap({
           white-space: nowrap;
           box-shadow: 0 2px 4px rgba(0,0,0,0.2);
         ">
-          ${STORE_CATEGORY_ICONS[category as keyof typeof STORE_CATEGORY_ICONS] || '📍'} ${storeName}
+          ${STORE_CATEGORY_ICONS[category as keyof typeof STORE_CATEGORY_ICONS] || "📍"} ${storeName}
         </div>
       `;
 
@@ -202,7 +218,7 @@ export function StoreMap({
         yAnchor: 2.5,
       });
 
-      kakao.maps.event.addListener(marker, 'click', () => {
+      kakao.maps.event.addListener(marker, "click", () => {
         setSelectedStore(storeId);
         overlay.setMap(map);
 
@@ -211,7 +227,7 @@ export function StoreMap({
         }
       });
 
-      kakao.maps.event.addListener(map, 'click', () => {
+      kakao.maps.event.addListener(map, "click", () => {
         overlay.setMap(null);
         setSelectedStore(null);
       });
@@ -230,10 +246,14 @@ export function StoreMap({
 
   if (!process.env.NEXT_PUBLIC_KAKAO_JS_KEY) {
     return (
-      <div className={`flex items-center justify-center bg-gray-100 rounded-lg ${className}`}>
-        <div className="text-center p-8">
-          <p className="text-gray-500 mb-2">지도를 표시할 수 없습니다</p>
-          <p className="text-sm text-gray-400">카카오맵 API 키가 설정되지 않았습니다</p>
+      <div
+        className={`flex items-center justify-center rounded-lg bg-gray-100 ${className}`}
+      >
+        <div className="p-8 text-center">
+          <p className="mb-2 text-gray-500">지도를 표시할 수 없습니다</p>
+          <p className="text-gray-400 text-sm">
+            카카오맵 API 키가 설정되지 않았습니다
+          </p>
         </div>
       </div>
     );
@@ -242,13 +262,16 @@ export function StoreMap({
   return (
     <div className={`relative ${className}`}>
       <div
+        className="h-full w-full rounded-lg"
         ref={mapContainerRef}
-        className="w-full h-full rounded-lg"
-        style={{ minHeight: '400px' }}
+        style={{ minHeight: "400px" }}
       />
       {!isLoaded && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[var(--card-bg)] rounded-lg">
-          <Loader2 className="animate-spin text-[var(--text-tertiary)]" size={32} />
+        <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-[var(--card-bg)]">
+          <Loader2
+            className="animate-spin text-[var(--text-tertiary)]"
+            size={32}
+          />
         </div>
       )}
     </div>

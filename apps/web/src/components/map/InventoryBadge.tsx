@@ -1,23 +1,27 @@
-'use client';
+"use client";
 
-import type { InventoryStatus, Inventory, ConfidenceLevel } from '@/types/inventory';
+import type {
+  ConfidenceLevel,
+  Inventory,
+  InventoryStatus,
+} from "@/types/inventory";
 import {
-  INVENTORY_STATUS_LABELS,
-  INVENTORY_STATUS_COLORS,
-  INVENTORY_STATUS_BG_COLORS,
   CONFIDENCE_LABELS,
   getConfidenceLevel,
-} from '@/types/inventory';
+  INVENTORY_STATUS_BG_COLORS,
+  INVENTORY_STATUS_COLORS,
+  INVENTORY_STATUS_LABELS,
+} from "@/types/inventory";
 
 interface InventoryBadgeProps {
   status: InventoryStatus;
-  size?: 'sm' | 'md' | 'lg';
+  size?: "sm" | "md" | "lg";
   showLabel?: boolean;
 }
 
 export function InventoryBadge({
   status,
-  size = 'md',
+  size = "md",
   showLabel = true,
 }: InventoryBadgeProps) {
   const color = INVENTORY_STATUS_COLORS[status];
@@ -25,9 +29,9 @@ export function InventoryBadge({
   const label = INVENTORY_STATUS_LABELS[status];
 
   const sizeClasses = {
-    sm: 'text-xs px-2 py-0.5',
-    md: 'text-sm px-3 py-1',
-    lg: 'text-base px-4 py-1.5',
+    sm: "text-xs px-2 py-0.5",
+    md: "text-sm px-3 py-1",
+    lg: "text-base px-4 py-1.5",
   };
 
   return (
@@ -36,7 +40,7 @@ export function InventoryBadge({
       style={{ backgroundColor: bgColor, color }}
     >
       <span
-        className={`rounded-full ${size === 'sm' ? 'w-1.5 h-1.5' : 'w-2 h-2'}`}
+        className={`rounded-full ${size === "sm" ? "h-1.5 w-1.5" : "h-2 w-2"}`}
         style={{ backgroundColor: color }}
       />
       {showLabel && label}
@@ -65,18 +69,18 @@ export function InventoryDetail({
       <div className="flex items-center gap-2">
         <InventoryBadge status={inventory.status} />
         {showWaitTime && inventory.waitTime && (
-          <span className="text-sm text-orange-600">
+          <span className="text-orange-600 text-sm">
             ⏱️ 약 {inventory.waitTime}분 대기
           </span>
         )}
       </div>
       {inventory.stockLevel !== undefined && (
         <div className="w-full">
-          <div className="flex justify-between text-xs text-gray-500 mb-1">
+          <div className="mb-1 flex justify-between text-gray-500 text-xs">
             <span>재고량</span>
             <span>{inventory.stockLevel}%</span>
           </div>
-          <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200">
             <div
               className="h-full rounded-full transition-all"
               style={{
@@ -87,15 +91,13 @@ export function InventoryDetail({
           </div>
         </div>
       )}
-      <div className="flex items-center gap-4 text-xs text-gray-500">
+      <div className="flex items-center gap-4 text-gray-500 text-xs">
         {showConfidence && (
           <span className={getConfidenceColor(confidenceLevel)}>
             {CONFIDENCE_LABELS[confidenceLevel]} ({inventory.confidence}%)
           </span>
         )}
-        {showLastUpdated && (
-          <span>{lastUpdatedText} 업데이트</span>
-        )}
+        {showLastUpdated && <span>{lastUpdatedText} 업데이트</span>}
         {inventory.reportCount > 0 && (
           <span>제보 {inventory.reportCount}건</span>
         )}
@@ -106,23 +108,29 @@ export function InventoryDetail({
 
 function getRelativeTime(timestamp: number): string {
   const diff = Date.now() - timestamp;
-  const minutes = Math.floor(diff / 60000);
-  const hours = Math.floor(diff / 3600000);
+  const minutes = Math.floor(diff / 60_000);
+  const hours = Math.floor(diff / 3_600_000);
 
-  if (minutes < 1) return '방금';
-  if (minutes < 60) return `${minutes}분 전`;
-  if (hours < 24) return `${hours}시간 전`;
+  if (minutes < 1) {
+    return "방금";
+  }
+  if (minutes < 60) {
+    return `${minutes}분 전`;
+  }
+  if (hours < 24) {
+    return `${hours}시간 전`;
+  }
   return `${Math.floor(hours / 24)}일 전`;
 }
 
 function getConfidenceColor(level: ConfidenceLevel): string {
   switch (level) {
-    case 'high':
-      return 'text-green-600';
-    case 'medium':
-      return 'text-yellow-600';
-    case 'low':
-      return 'text-red-600';
+    case "high":
+      return "text-green-600";
+    case "medium":
+      return "text-yellow-600";
+    case "low":
+      return "text-red-600";
   }
 }
 
@@ -138,16 +146,14 @@ export function InventorySummary({ status, waitTime }: InventorySummaryProps) {
   return (
     <div className="flex items-center gap-2">
       <span
-        className="w-2 h-2 rounded-full"
+        className="h-2 w-2 rounded-full"
         style={{ backgroundColor: color }}
       />
       <span className="text-sm" style={{ color }}>
         {label}
       </span>
       {waitTime && (
-        <span className="text-xs text-gray-400">
-          ({waitTime}분)
-        </span>
+        <span className="text-gray-400 text-xs">({waitTime}분)</span>
       )}
     </div>
   );

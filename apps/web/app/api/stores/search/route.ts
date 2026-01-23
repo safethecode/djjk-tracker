@@ -1,27 +1,39 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { searchStores } from '@/lib/stores';
-import { searchPlacesByKeyword, isKakaoApiAvailable, kakaoPlaceToStore } from '@/lib/external/kakao-map';
-import type { StoreCategory, StoreSearchOptions } from '@/types/store';
+import { type NextRequest, NextResponse } from "next/server";
+import {
+  isKakaoApiAvailable,
+  kakaoPlaceToStore,
+  searchPlacesByKeyword,
+} from "@/lib/external/kakao-map";
+import { searchStores } from "@/lib/stores";
+import type { StoreCategory, StoreSearchOptions } from "@/types/store";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
 
-    const query = searchParams.get('q') || searchParams.get('query') || '';
-    const category = searchParams.get('category') as StoreCategory | undefined;
-    const subCategory = searchParams.get('subCategory') || undefined;
-    const sortBy = (searchParams.get('sortBy') as StoreSearchOptions['sortBy']) || 'rating';
-    const sortOrder = (searchParams.get('sortOrder') as 'asc' | 'desc') || 'desc';
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const limit = parseInt(searchParams.get('limit') || '20', 10);
-    const includeKakao = searchParams.get('includeKakao') === 'true';
+    const query = searchParams.get("q") || searchParams.get("query") || "";
+    const category = searchParams.get("category") as StoreCategory | undefined;
+    const subCategory = searchParams.get("subCategory") || undefined;
+    const sortBy =
+      (searchParams.get("sortBy") as StoreSearchOptions["sortBy"]) || "rating";
+    const sortOrder =
+      (searchParams.get("sortOrder") as "asc" | "desc") || "desc";
+    const page = Number.parseInt(searchParams.get("page") || "1", 10);
+    const limit = Number.parseInt(searchParams.get("limit") || "20", 10);
+    const includeKakao = searchParams.get("includeKakao") === "true";
 
-    const lat = searchParams.get('lat') ? parseFloat(searchParams.get('lat')!) : undefined;
-    const lng = searchParams.get('lng') ? parseFloat(searchParams.get('lng')!) : undefined;
-    const radius = searchParams.get('radius') ? parseInt(searchParams.get('radius')!, 10) : undefined;
+    const lat = searchParams.get("lat")
+      ? Number.parseFloat(searchParams.get("lat")!)
+      : undefined;
+    const lng = searchParams.get("lng")
+      ? Number.parseFloat(searchParams.get("lng")!)
+      : undefined;
+    const radius = searchParams.get("radius")
+      ? Number.parseInt(searchParams.get("radius")!, 10)
+      : undefined;
 
     const result = await searchStores({
       query,
@@ -33,7 +45,7 @@ export async function GET(request: NextRequest) {
       limit,
     });
 
-    let kakaoResults: Array<ReturnType<typeof kakaoPlaceToStore>> = [];
+    let kakaoResults: ReturnType<typeof kakaoPlaceToStore>[] = [];
     if (includeKakao && query && isKakaoApiAvailable()) {
       try {
         const kakaoResponse = await searchPlacesByKeyword(query, {
@@ -45,18 +57,21 @@ export async function GET(request: NextRequest) {
 
         kakaoResults = kakaoResponse.documents.map(kakaoPlaceToStore);
       } catch (error) {
-        console.warn('Kakao search failed:', error);
+        console.warn("Kakao search failed:", error);
       }
     }
 
     const seenIds = new Set(result.stores.map((s) => s.id));
-    const uniqueKakaoResults = kakaoResults.filter((s) => s.id && !seenIds.has(s.id));
+    const uniqueKakaoResults = kakaoResults.filter(
+      (s) => s.id && !seenIds.has(s.id)
+    );
 
     return NextResponse.json({
       success: true,
       data: {
         ...result,
-        kakaoResults: uniqueKakaoResults.length > 0 ? uniqueKakaoResults : undefined,
+        kakaoResults:
+          uniqueKakaoResults.length > 0 ? uniqueKakaoResults : undefined,
         searchOptions: {
           query,
           category,
@@ -68,11 +83,11 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Store search API error:', error);
+    console.error("Store search API error:", error);
     return NextResponse.json(
       {
         success: false,
-        error: 'Failed to search stores',
+        error: "Failed to search stores",
       },
       { status: 500 }
     );

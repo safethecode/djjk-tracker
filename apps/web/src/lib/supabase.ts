@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from "@supabase/supabase-js";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -52,7 +52,7 @@ export interface DBStore {
 export interface DBInventory {
   id: string;
   store_id: string;
-  status: 'available' | 'low_stock' | 'sold_out' | 'unknown';
+  status: "available" | "low_stock" | "sold_out" | "unknown";
   wait_time?: number;
   stock_level?: number;
   confidence: number;
@@ -80,7 +80,7 @@ export interface DBCrawlJob {
   job_type: string;
   keyword?: string;
   region?: string;
-  status: 'pending' | 'running' | 'completed' | 'failed';
+  status: "pending" | "running" | "completed" | "failed";
   stores_found: number;
   stores_added: number;
   stores_updated: number;

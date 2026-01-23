@@ -1,27 +1,29 @@
-'use client';
+"use client";
 
-import { useEffect, useRef } from 'react';
-import useSWR from 'swr';
-import type { TrendsData, TrendPeriod } from '@/types';
+import { useEffect, useRef } from "react";
+import useSWR from "swr";
+import type { TrendPeriod, TrendsData } from "@/types";
 
 const fetcher = async (url: string): Promise<TrendsData> => {
   const response = await fetch(url);
   const result = await response.json();
   if (!result.success) {
-    throw new Error(result.error || 'Failed to fetch');
+    throw new Error(result.error || "Failed to fetch");
   }
   return result.data;
 };
 
 async function triggerMarketTick() {
   try {
-    await fetch('/api/cron/market-tick', { method: 'POST' });
-  } catch (e) {
-    // 실패해도 무시
+    await fetch("/api/cron/market-tick", { method: "POST" });
+  } catch (_e) {
   }
 }
 
-export function useTrends(refreshInterval = 60000, period: TrendPeriod = '1M') {
+export function useTrends(
+  refreshInterval = 60_000,
+  period: TrendPeriod = "1M"
+) {
   const lastTickRef = useRef<number>(0);
 
   const { data, error, isLoading, mutate } = useSWR<TrendsData>(
@@ -36,7 +38,7 @@ export function useTrends(refreshInterval = 60000, period: TrendPeriod = '1M') {
 
   useEffect(() => {
     const now = Date.now();
-    if (now - lastTickRef.current > 60000) {
+    if (now - lastTickRef.current > 60_000) {
       lastTickRef.current = now;
       triggerMarketTick();
     }
@@ -44,7 +46,7 @@ export function useTrends(refreshInterval = 60000, period: TrendPeriod = '1M') {
     const interval = setInterval(() => {
       lastTickRef.current = Date.now();
       triggerMarketTick().then(() => mutate());
-    }, 60000);
+    }, 60_000);
 
     return () => clearInterval(interval);
   }, [mutate]);

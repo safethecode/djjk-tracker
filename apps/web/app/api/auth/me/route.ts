@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from "@supabase/supabase-js";
+import { type NextRequest, NextResponse } from "next/server";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -7,10 +7,10 @@ const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
 export async function GET(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
+    const authHeader = request.headers.get("authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
       return NextResponse.json(
-        { success: false, error: '인증이 필요합니다' },
+        { success: false, error: "인증이 필요합니다" },
         { status: 401 }
       );
     }
@@ -22,11 +22,14 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();
+    const {
+      data: { user: authUser },
+      error: authError,
+    } = await supabase.auth.getUser();
 
     if (authError || !authUser) {
       return NextResponse.json(
-        { success: false, error: '인증이 만료되었습니다' },
+        { success: false, error: "인증이 만료되었습니다" },
         { status: 401 }
       );
     }
@@ -36,22 +39,28 @@ export async function GET(request: NextRequest) {
     });
 
     const { data: userData, error: userError } = await supabaseAdmin
-      .from('users')
-      .select('*')
-      .eq('id', authUser.id)
+      .from("users")
+      .select("*")
+      .eq("id", authUser.id)
       .single();
 
     if (userError || !userData) {
       return NextResponse.json(
-        { success: false, error: '유저 정보를 찾을 수 없습니다' },
+        { success: false, error: "유저 정보를 찾을 수 없습니다" },
         { status: 404 }
       );
     }
 
     const [badgesRes, predictionsRes, portfolioRes] = await Promise.all([
-      supabaseAdmin.from('user_badges').select('*').eq('user_id', authUser.id),
-      supabaseAdmin.from('user_predictions').select('*').eq('user_id', authUser.id),
-      supabaseAdmin.from('user_portfolio').select('*').eq('user_id', authUser.id),
+      supabaseAdmin.from("user_badges").select("*").eq("user_id", authUser.id),
+      supabaseAdmin
+        .from("user_predictions")
+        .select("*")
+        .eq("user_id", authUser.id),
+      supabaseAdmin
+        .from("user_portfolio")
+        .select("*")
+        .eq("user_id", authUser.id),
     ]);
 
     return NextResponse.json({
@@ -92,9 +101,9 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Get user error:', error);
+    console.error("Get user error:", error);
     return NextResponse.json(
-      { success: false, error: '서버 오류가 발생했습니다' },
+      { success: false, error: "서버 오류가 발생했습니다" },
       { status: 500 }
     );
   }
@@ -102,10 +111,10 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const authHeader = request.headers.get('authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
+    const authHeader = request.headers.get("authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
       return NextResponse.json(
-        { success: false, error: '인증이 필요합니다' },
+        { success: false, error: "인증이 필요합니다" },
         { status: 401 }
       );
     }
@@ -117,11 +126,14 @@ export async function PATCH(request: NextRequest) {
       },
     });
 
-    const { data: { user: authUser }, error: authError } = await supabase.auth.getUser();
+    const {
+      data: { user: authUser },
+      error: authError,
+    } = await supabase.auth.getUser();
 
     if (authError || !authUser) {
       return NextResponse.json(
-        { success: false, error: '인증이 만료되었습니다' },
+        { success: false, error: "인증이 만료되었습니다" },
         { status: 401 }
       );
     }
@@ -133,40 +145,46 @@ export async function PATCH(request: NextRequest) {
     const body = await request.json();
     const updateData: Record<string, unknown> = {};
 
-    if (body.nickname) updateData.nickname = body.nickname;
-    if (typeof body.coins === 'number') updateData.coins = body.coins;
-    if (typeof body.coinsAdd === 'number') {
+    if (body.nickname) {
+      updateData.nickname = body.nickname;
+    }
+    if (typeof body.coins === "number") {
+      updateData.coins = body.coins;
+    }
+    if (typeof body.coinsAdd === "number") {
       const { data: currentUser } = await supabaseAdmin
-        .from('users')
-        .select('coins')
-        .eq('id', authUser.id)
+        .from("users")
+        .select("coins")
+        .eq("id", authUser.id)
         .single();
 
       if (currentUser) {
         const newCoins = Math.max(0, currentUser.coins + body.coinsAdd);
         updateData.coins = newCoins;
-        console.log(`Updating coins: ${currentUser.coins} + ${body.coinsAdd} = ${newCoins}`);
+        console.log(
+          `Updating coins: ${currentUser.coins} + ${body.coinsAdd} = ${newCoins}`
+        );
       }
     }
 
     if (Object.keys(updateData).length === 0) {
       return NextResponse.json(
-        { success: false, error: '업데이트할 데이터가 없습니다' },
+        { success: false, error: "업데이트할 데이터가 없습니다" },
         { status: 400 }
       );
     }
 
     const { data: updatedUser, error: updateError } = await supabaseAdmin
-      .from('users')
+      .from("users")
       .update(updateData)
-      .eq('id', authUser.id)
+      .eq("id", authUser.id)
       .select()
       .single();
 
     if (updateError) {
-      console.error('Update error:', updateError);
+      console.error("Update error:", updateError);
       return NextResponse.json(
-        { success: false, error: '업데이트에 실패했습니다' },
+        { success: false, error: "업데이트에 실패했습니다" },
         { status: 500 }
       );
     }
@@ -176,9 +194,9 @@ export async function PATCH(request: NextRequest) {
       data: { coins: updatedUser.coins },
     });
   } catch (error) {
-    console.error('Update user error:', error);
+    console.error("Update user error:", error);
     return NextResponse.json(
-      { success: false, error: '서버 오류가 발생했습니다' },
+      { success: false, error: "서버 오류가 발생했습니다" },
       { status: 500 }
     );
   }

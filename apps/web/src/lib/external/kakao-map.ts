@@ -1,8 +1,8 @@
-import { cache, cacheKey, CACHE_TTL, withCache } from '../cache';
-import type { Store, StoreCategory, Coordinates } from '@/types/store';
+import type { Coordinates, Store, StoreCategory } from "@/types/store";
+import { CACHE_TTL, cacheKey, withCache } from "../cache";
 
 const KAKAO_REST_API_KEY = process.env.KAKAO_REST_API_KEY;
-const KAKAO_BASE_URL = 'https://dapi.kakao.com/v2/local';
+const KAKAO_BASE_URL = "https://dapi.kakao.com/v2/local";
 
 export interface KakaoPlaceResult {
   id: string;
@@ -68,38 +68,65 @@ export async function searchPlacesByKeyword(
     radius?: number;
     page?: number;
     size?: number;
-    sort?: 'accuracy' | 'distance';
+    sort?: "accuracy" | "distance";
   }
 ): Promise<KakaoSearchResponse> {
   if (!KAKAO_REST_API_KEY) {
-    console.warn('Kakao REST API key not found');
-    return { meta: { total_count: 0, pageable_count: 0, is_end: true }, documents: [] };
+    console.warn("Kakao REST API key not found");
+    return {
+      meta: { total_count: 0, pageable_count: 0, is_end: true },
+      documents: [],
+    };
   }
 
-  const cacheKeyStr = cacheKey.kakaoSearch(`keyword:${query}:${JSON.stringify(options)}`);
+  const cacheKeyStr = cacheKey.kakaoSearch(
+    `keyword:${query}:${JSON.stringify(options)}`
+  );
 
   return withCache(
     cacheKeyStr,
     async () => {
       const params = new URLSearchParams({ query });
 
-      if (options?.x) params.append('x', String(options.x));
-      if (options?.y) params.append('y', String(options.y));
-      if (options?.radius) params.append('radius', String(Math.min(options.radius, 20000)));
-      if (options?.page) params.append('page', String(options.page));
-      if (options?.size) params.append('size', String(Math.min(options.size, 15)));
-      if (options?.sort) params.append('sort', options.sort);
+      if (options?.x) {
+        params.append("x", String(options.x));
+      }
+      if (options?.y) {
+        params.append("y", String(options.y));
+      }
+      if (options?.radius) {
+        params.append("radius", String(Math.min(options.radius, 20_000)));
+      }
+      if (options?.page) {
+        params.append("page", String(options.page));
+      }
+      if (options?.size) {
+        params.append("size", String(Math.min(options.size, 15)));
+      }
+      if (options?.sort) {
+        params.append("sort", options.sort);
+      }
 
-      const response = await fetch(`${KAKAO_BASE_URL}/search/keyword.json?${params}`, {
-        headers: {
-          Authorization: `KakaoAK ${KAKAO_REST_API_KEY}`,
-        },
-        cache: 'no-store',
-      });
+      const response = await fetch(
+        `${KAKAO_BASE_URL}/search/keyword.json?${params}`,
+        {
+          headers: {
+            Authorization: `KakaoAK ${KAKAO_REST_API_KEY}`,
+          },
+          cache: "no-store",
+        }
+      );
 
       if (!response.ok) {
-        console.error('Kakao API error:', response.status, await response.text());
-        return { meta: { total_count: 0, pageable_count: 0, is_end: true }, documents: [] };
+        console.error(
+          "Kakao API error:",
+          response.status,
+          await response.text()
+        );
+        return {
+          meta: { total_count: 0, pageable_count: 0, is_end: true },
+          documents: [],
+        };
       }
 
       return response.json();
@@ -116,15 +143,20 @@ export async function searchPlacesByCategory(
     radius?: number;
     page?: number;
     size?: number;
-    sort?: 'accuracy' | 'distance';
+    sort?: "accuracy" | "distance";
   }
 ): Promise<KakaoSearchResponse> {
   if (!KAKAO_REST_API_KEY) {
-    console.warn('Kakao REST API key not found');
-    return { meta: { total_count: 0, pageable_count: 0, is_end: true }, documents: [] };
+    console.warn("Kakao REST API key not found");
+    return {
+      meta: { total_count: 0, pageable_count: 0, is_end: true },
+      documents: [],
+    };
   }
 
-  const cacheKeyStr = cacheKey.kakaoSearch(`category:${categoryCode}:${JSON.stringify(options)}`);
+  const cacheKeyStr = cacheKey.kakaoSearch(
+    `category:${categoryCode}:${JSON.stringify(options)}`
+  );
 
   return withCache(
     cacheKeyStr,
@@ -135,21 +167,35 @@ export async function searchPlacesByCategory(
         y: String(options.y),
       });
 
-      if (options.radius) params.append('radius', String(Math.min(options.radius, 20000)));
-      if (options.page) params.append('page', String(options.page));
-      if (options.size) params.append('size', String(Math.min(options.size, 15)));
-      if (options.sort) params.append('sort', options.sort);
+      if (options.radius) {
+        params.append("radius", String(Math.min(options.radius, 20_000)));
+      }
+      if (options.page) {
+        params.append("page", String(options.page));
+      }
+      if (options.size) {
+        params.append("size", String(Math.min(options.size, 15)));
+      }
+      if (options.sort) {
+        params.append("sort", options.sort);
+      }
 
-      const response = await fetch(`${KAKAO_BASE_URL}/search/category.json?${params}`, {
-        headers: {
-          Authorization: `KakaoAK ${KAKAO_REST_API_KEY}`,
-        },
-        cache: 'no-store',
-      });
+      const response = await fetch(
+        `${KAKAO_BASE_URL}/search/category.json?${params}`,
+        {
+          headers: {
+            Authorization: `KakaoAK ${KAKAO_REST_API_KEY}`,
+          },
+          cache: "no-store",
+        }
+      );
 
       if (!response.ok) {
-        console.error('Kakao API error:', response.status);
-        return { meta: { total_count: 0, pageable_count: 0, is_end: true }, documents: [] };
+        console.error("Kakao API error:", response.status);
+        return {
+          meta: { total_count: 0, pageable_count: 0, is_end: true },
+          documents: [],
+        };
       }
 
       return response.json();
@@ -161,9 +207,12 @@ export async function searchPlacesByCategory(
 export async function coordToAddress(
   x: number,
   y: number
-): Promise<{ address?: KakaoAddressResult; road_address?: KakaoRoadAddressResult } | null> {
+): Promise<{
+  address?: KakaoAddressResult;
+  road_address?: KakaoRoadAddressResult;
+} | null> {
   if (!KAKAO_REST_API_KEY) {
-    console.warn('Kakao REST API key not found');
+    console.warn("Kakao REST API key not found");
     return null;
   }
 
@@ -177,15 +226,18 @@ export async function coordToAddress(
         y: String(y),
       });
 
-      const response = await fetch(`${KAKAO_BASE_URL}/geo/coord2address.json?${params}`, {
-        headers: {
-          Authorization: `KakaoAK ${KAKAO_REST_API_KEY}`,
-        },
-        cache: 'no-store',
-      });
+      const response = await fetch(
+        `${KAKAO_BASE_URL}/geo/coord2address.json?${params}`,
+        {
+          headers: {
+            Authorization: `KakaoAK ${KAKAO_REST_API_KEY}`,
+          },
+          cache: "no-store",
+        }
+      );
 
       if (!response.ok) {
-        console.error('Kakao API error:', response.status);
+        console.error("Kakao API error:", response.status);
         return null;
       }
 
@@ -196,9 +248,11 @@ export async function coordToAddress(
   );
 }
 
-export async function addressToCoord(address: string): Promise<Coordinates | null> {
+export async function addressToCoord(
+  address: string
+): Promise<Coordinates | null> {
   if (!KAKAO_REST_API_KEY) {
-    console.warn('Kakao REST API key not found');
+    console.warn("Kakao REST API key not found");
     return null;
   }
 
@@ -209,40 +263,49 @@ export async function addressToCoord(address: string): Promise<Coordinates | nul
     async () => {
       const params = new URLSearchParams({ query: address });
 
-      const response = await fetch(`${KAKAO_BASE_URL}/search/address.json?${params}`, {
-        headers: {
-          Authorization: `KakaoAK ${KAKAO_REST_API_KEY}`,
-        },
-        cache: 'no-store',
-      });
+      const response = await fetch(
+        `${KAKAO_BASE_URL}/search/address.json?${params}`,
+        {
+          headers: {
+            Authorization: `KakaoAK ${KAKAO_REST_API_KEY}`,
+          },
+          cache: "no-store",
+        }
+      );
 
       if (!response.ok) {
-        console.error('Kakao API error:', response.status);
+        console.error("Kakao API error:", response.status);
         return null;
       }
 
       const data = await response.json();
       const doc = data.documents?.[0];
 
-      if (!doc) return null;
+      if (!doc) {
+        return null;
+      }
 
       return {
-        lat: parseFloat(doc.y),
-        lng: parseFloat(doc.x),
+        lat: Number.parseFloat(doc.y),
+        lng: Number.parseFloat(doc.x),
       };
     },
     CACHE_TTL.MAP_API
   );
 }
 
-export async function searchDujjonkuStores(
-  options?: {
-    x?: number;
-    y?: number;
-    radius?: number;
-  }
-): Promise<KakaoPlaceResult[]> {
-  const keywords = ['두쫀쿠', '두바이 초콜릿', '몬트쿠키', '쫀득 쿠키', '카타이피'];
+export async function searchDujjonkuStores(options?: {
+  x?: number;
+  y?: number;
+  radius?: number;
+}): Promise<KakaoPlaceResult[]> {
+  const keywords = [
+    "두쫀쿠",
+    "두바이 초콜릿",
+    "몬트쿠키",
+    "쫀득 쿠키",
+    "카타이피",
+  ];
   const allResults: KakaoPlaceResult[] = [];
   const seenIds = new Set<string>();
 
@@ -251,7 +314,7 @@ export async function searchDujjonkuStores(
       const result = await searchPlacesByKeyword(keyword, {
         ...options,
         size: 15,
-        sort: options?.x ? 'distance' : 'accuracy',
+        sort: options?.x ? "distance" : "accuracy",
       });
 
       for (const place of result.documents) {
@@ -269,26 +332,42 @@ export async function searchDujjonkuStores(
 }
 
 export function kakaoPlaceToStore(place: KakaoPlaceResult): Partial<Store> {
-  let category: StoreCategory = 'cafe';
+  let category: StoreCategory = "cafe";
   const categoryName = place.category_name.toLowerCase();
 
-  if (categoryName.includes('편의점')) {
-    category = 'convenience';
-  } else if (categoryName.includes('백화점') || categoryName.includes('쇼핑몰')) {
-    category = 'department';
-  } else if (categoryName.includes('베이커리') || categoryName.includes('제과')) {
-    category = 'bakery';
-  } else if (categoryName.includes('대형마트') || categoryName.includes('마트')) {
-    category = 'mart';
+  if (categoryName.includes("편의점")) {
+    category = "convenience";
+  } else if (
+    categoryName.includes("백화점") ||
+    categoryName.includes("쇼핑몰")
+  ) {
+    category = "department";
+  } else if (
+    categoryName.includes("베이커리") ||
+    categoryName.includes("제과")
+  ) {
+    category = "bakery";
+  } else if (
+    categoryName.includes("대형마트") ||
+    categoryName.includes("마트")
+  ) {
+    category = "mart";
   }
 
   let subCategory: string | undefined;
-  if (category === 'convenience') {
-    if (place.place_name.includes('CU')) subCategory = 'CU';
-    else if (place.place_name.includes('GS25')) subCategory = 'GS25';
-    else if (place.place_name.includes('세븐일레븐') || place.place_name.includes('7-Eleven'))
-      subCategory = '7-Eleven';
-    else if (place.place_name.includes('이마트24')) subCategory = 'Emart24';
+  if (category === "convenience") {
+    if (place.place_name.includes("CU")) {
+      subCategory = "CU";
+    } else if (place.place_name.includes("GS25")) {
+      subCategory = "GS25";
+    } else if (
+      place.place_name.includes("세븐일레븐") ||
+      place.place_name.includes("7-Eleven")
+    ) {
+      subCategory = "7-Eleven";
+    } else if (place.place_name.includes("이마트24")) {
+      subCategory = "Emart24";
+    }
   }
 
   return {
@@ -298,16 +377,16 @@ export function kakaoPlaceToStore(place: KakaoPlaceResult): Partial<Store> {
     subCategory,
     address: place.road_address_name || place.address_name,
     coordinates: {
-      lat: parseFloat(place.y),
-      lng: parseFloat(place.x),
+      lat: Number.parseFloat(place.y),
+      lng: Number.parseFloat(place.x),
     },
     phone: place.phone || undefined,
-    products: ['두쫀쿠'],
+    products: ["두쫀쿠"],
     avgPrice: 0,
     rating: 0,
     reviewCount: 0,
     verified: false,
-    source: 'kakao',
+    source: "kakao",
     externalId: place.id,
   };
 }
@@ -315,23 +394,37 @@ export function kakaoPlaceToStore(place: KakaoPlaceResult): Partial<Store> {
 export async function findNearbyStores(
   lat: number,
   lng: number,
-  radius: number = 5000
+  radius = 5000
 ): Promise<Partial<Store>[]> {
   const results: Partial<Store>[] = [];
 
-  const dujjonkuResults = await searchDujjonkuStores({ x: lng, y: lat, radius });
+  const dujjonkuResults = await searchDujjonkuStores({
+    x: lng,
+    y: lat,
+    radius,
+  });
   for (const place of dujjonkuResults) {
     results.push(kakaoPlaceToStore(place));
   }
 
-  const cafeResults = await searchPlacesByCategory('CE7', { x: lng, y: lat, radius, size: 15 });
+  const cafeResults = await searchPlacesByCategory("CE7", {
+    x: lng,
+    y: lat,
+    radius,
+    size: 15,
+  });
   for (const place of cafeResults.documents) {
     if (!results.some((r) => r.externalId === place.id)) {
       results.push(kakaoPlaceToStore(place));
     }
   }
 
-  const convResults = await searchPlacesByCategory('CS2', { x: lng, y: lat, radius, size: 15 });
+  const convResults = await searchPlacesByCategory("CS2", {
+    x: lng,
+    y: lat,
+    radius,
+    size: 15,
+  });
   for (const place of convResults.documents) {
     if (!results.some((r) => r.externalId === place.id)) {
       results.push(kakaoPlaceToStore(place));

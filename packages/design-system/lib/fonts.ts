@@ -1,3 +1,3 @@
 import { cn } from "./utils";
 
-export const fonts = cn("font-sans touch-manipulation antialiased");
+export const fonts = cn("touch-manipulation font-sans antialiased");

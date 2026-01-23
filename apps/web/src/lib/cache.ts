@@ -11,11 +11,11 @@ interface CacheStats {
 }
 
 class MemoryCache {
-  private store: Map<string, CacheEntry<unknown>> = new Map();
-  private stats: CacheStats = { hits: 0, misses: 0, size: 0 };
-  private maxSize: number;
+  private readonly store: Map<string, CacheEntry<unknown>> = new Map();
+  private readonly stats: CacheStats = { hits: 0, misses: 0, size: 0 };
+  private readonly maxSize: number;
 
-  constructor(maxSize: number = 1000) {
+  constructor(maxSize = 1000) {
     this.maxSize = maxSize;
   }
 
@@ -96,7 +96,9 @@ class MemoryCache {
 
   has(key: string): boolean {
     const entry = this.store.get(key);
-    if (!entry) return false;
+    if (!entry) {
+      return false;
+    }
     if (Date.now() > entry.expiry) {
       this.store.delete(key);
       return false;
@@ -117,14 +119,15 @@ export const CACHE_TTL = {
 } as const;
 
 export const cacheKey = {
-  stores: () => 'stores:all',
+  stores: () => "stores:all",
   store: (id: string) => `stores:${id}`,
   storesByCategory: (category: string) => `stores:category:${category}`,
   nearbyStores: (lat: number, lng: number, radius: number) =>
     `stores:nearby:${lat.toFixed(4)}:${lng.toFixed(4)}:${radius}`,
   searchStores: (query: string) => `stores:search:${query}`,
   inventory: (storeId: string) => `inventory:${storeId}`,
-  inventoryBatch: (storeIds: string[]) => `inventory:batch:${storeIds.sort().join(',')}`,
+  inventoryBatch: (storeIds: string[]) =>
+    `inventory:batch:${storeIds.sort().join(",")}`,
   social: (platform: string) => `social:${platform}`,
   kakaoSearch: (query: string) => `kakao:search:${query}`,
   naverSearch: (query: string) => `naver:search:${query}`,
@@ -146,7 +149,7 @@ export async function withCache<T>(
   return data;
 }
 
-if (typeof window === 'undefined') {
+if (typeof window === "undefined") {
   setInterval(() => {
     cache.cleanup();
   }, 60 * 1000);

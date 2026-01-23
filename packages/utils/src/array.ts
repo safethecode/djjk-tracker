@@ -43,26 +43,40 @@ export function groupBy<T>(array: T[], key: keyof T): Record<string, T[]> {
       acc[group].push(item);
       return acc;
     },
-    {} as Record<string, T[]>,
+    {} as Record<string, T[]>
   );
 }
 
-export function sortBy<T>(array: T[], key: keyof T, order: "asc" | "desc" = "asc"): T[] {
+export function sortBy<T>(
+  array: T[],
+  key: keyof T,
+  order: "asc" | "desc" = "asc"
+): T[] {
   return [...array].sort((a, b) => {
     const aVal = a[key];
     const bVal = b[key];
 
-    if (aVal < bVal) return order === "asc" ? -1 : 1;
-    if (aVal > bVal) return order === "asc" ? 1 : -1;
+    if (aVal < bVal) {
+      return order === "asc" ? -1 : 1;
+    }
+    if (aVal > bVal) {
+      return order === "asc" ? 1 : -1;
+    }
     return 0;
   });
 }
 
 export function intersection<T>(...arrays: T[][]): T[] {
-  if (arrays.length === 0) return [];
-  if (arrays.length === 1) return arrays[0] ?? [];
+  if (arrays.length === 0) {
+    return [];
+  }
+  if (arrays.length === 1) {
+    return arrays[0] ?? [];
+  }
 
-  return arrays.reduce((acc, array) => acc.filter((item) => array.includes(item)));
+  return arrays.reduce((acc, array) =>
+    acc.filter((item) => array.includes(item))
+  );
 }
 
 export function difference<T>(array1: T[], array2: T[]): T[] {
@@ -70,7 +84,9 @@ export function difference<T>(array1: T[], array2: T[]): T[] {
 }
 
 export function flatten<T>(array: (T | T[])[], depth = 1): T[] {
-  if (depth === 0) return array as T[];
+  if (depth === 0) {
+    return array as T[];
+  }
 
   return array.reduce<T[]>((acc, item) => {
     if (Array.isArray(item)) {
@@ -81,7 +97,7 @@ export function flatten<T>(array: (T | T[])[], depth = 1): T[] {
 }
 
 export function last<T>(array: T[]): T | undefined {
-  return array[array.length - 1];
+  return array.at(-1);
 }
 
 export function first<T>(array: T[]): T | undefined {
@@ -92,11 +108,16 @@ export function isEmptyArray<T>(array: T[]): boolean {
   return array.length === 0;
 }
 
-export function partition<T>(array: T[], predicate: (item: T) => boolean): [T[], T[]] {
+export function partition<T>(
+  array: T[],
+  predicate: (item: T) => boolean
+): [T[], T[]] {
   return array.reduce<[T[], T[]]>(
     ([pass, fail], item) => {
-      return predicate(item) ? [[...pass, item], fail] : [pass, [...fail, item]];
+      return predicate(item)
+        ? [[...pass, item], fail]
+        : [pass, [...fail, item]];
     },
-    [[], []],
+    [[], []]
   );
 }

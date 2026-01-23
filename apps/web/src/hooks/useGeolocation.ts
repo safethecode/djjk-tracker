@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useState } from "react";
 
 export interface GeolocationState {
   latitude: number | null;
@@ -26,8 +26,8 @@ const DEFAULT_COORDS = {
 export function useGeolocation(options: UseGeolocationOptions = {}) {
   const {
     enableHighAccuracy = true,
-    timeout = 10000,
-    maximumAge = 60000,
+    timeout = 10_000,
+    maximumAge = 60_000,
     watch = false,
   } = options;
 
@@ -40,7 +40,8 @@ export function useGeolocation(options: UseGeolocationOptions = {}) {
     timestamp: null,
   });
 
-  const [permissionState, setPermissionState] = useState<PermissionState | null>(null);
+  const [permissionState, setPermissionState] =
+    useState<PermissionState | null>(null);
 
   const handleSuccess = useCallback((position: GeolocationPosition) => {
     setState({
@@ -58,16 +59,17 @@ export function useGeolocation(options: UseGeolocationOptions = {}) {
 
     switch (error.code) {
       case error.PERMISSION_DENIED:
-        errorMessage = '위치 권한이 거부되었습니다. 브라우저 설정에서 허용해주세요.';
+        errorMessage =
+          "위치 권한이 거부되었습니다. 브라우저 설정에서 허용해주세요.";
         break;
       case error.POSITION_UNAVAILABLE:
-        errorMessage = '위치 정보를 사용할 수 없습니다.';
+        errorMessage = "위치 정보를 사용할 수 없습니다.";
         break;
       case error.TIMEOUT:
-        errorMessage = '위치 정보 요청 시간이 초과되었습니다.';
+        errorMessage = "위치 정보 요청 시간이 초과되었습니다.";
         break;
       default:
-        errorMessage = '알 수 없는 오류가 발생했습니다.';
+        errorMessage = "알 수 없는 오류가 발생했습니다.";
     }
 
     setState((prev) => ({
@@ -81,7 +83,7 @@ export function useGeolocation(options: UseGeolocationOptions = {}) {
     if (!navigator.geolocation) {
       setState((prev) => ({
         ...prev,
-        error: '이 브라우저에서는 위치 서비스를 지원하지 않습니다.',
+        error: "이 브라우저에서는 위치 서비스를 지원하지 않습니다.",
         loading: false,
       }));
       return;
@@ -102,23 +104,32 @@ export function useGeolocation(options: UseGeolocationOptions = {}) {
         geoOptions
       );
       return () => navigator.geolocation.clearWatch(watchId);
-    } else {
-      navigator.geolocation.getCurrentPosition(handleSuccess, handleError, geoOptions);
     }
-  }, [enableHighAccuracy, timeout, maximumAge, watch, handleSuccess, handleError]);
+    navigator.geolocation.getCurrentPosition(
+      handleSuccess,
+      handleError,
+      geoOptions
+    );
+  }, [
+    enableHighAccuracy,
+    timeout,
+    maximumAge,
+    watch,
+    handleSuccess,
+    handleError,
+  ]);
 
   useEffect(() => {
-    if ('permissions' in navigator) {
+    if ("permissions" in navigator) {
       navigator.permissions
-        .query({ name: 'geolocation' })
+        .query({ name: "geolocation" })
         .then((result) => {
           setPermissionState(result.state);
-          result.addEventListener('change', () => {
+          result.addEventListener("change", () => {
             setPermissionState(result.state);
           });
         })
-        .catch(() => {
-        });
+        .catch(() => {});
     }
   }, []);
 

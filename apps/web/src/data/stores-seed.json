@@ -119,7 +119,7 @@
       "name": "쿠팡 두쫀쿠 스토어",
       "category": "online",
       "address": "온라인",
-      "coordinates": { "lat": 37.5665, "lng": 126.9780 },
+      "coordinates": { "lat": 37.5665, "lng": 126.978 },
       "products": ["두쫀쿠 택배 세트", "냉동 쿠키"],
       "avgPrice": 25000,
       "rating": 4.2,

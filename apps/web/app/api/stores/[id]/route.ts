@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getStoreById, updateStore, isStoreOpen } from '@/lib/stores';
+import { type NextRequest, NextResponse } from "next/server";
+import { getStoreById, isStoreOpen, updateStore } from "@/lib/stores";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 export async function GET(
   _request: NextRequest,
@@ -15,7 +15,7 @@ export async function GET(
       return NextResponse.json(
         {
           success: false,
-          error: 'Store not found',
+          error: "Store not found",
         },
         { status: 404 }
       );
@@ -31,11 +31,11 @@ export async function GET(
       },
     });
   } catch (error) {
-    console.error('Store detail API error:', error);
+    console.error("Store detail API error:", error);
     return NextResponse.json(
       {
         success: false,
-        error: 'Failed to fetch store',
+        error: "Failed to fetch store",
       },
       { status: 500 }
     );
@@ -50,9 +50,9 @@ export async function PATCH(
     const { id } = await params;
     const body = await request.json();
 
-    delete body.id;
-    delete body.createdAt;
-    delete body.source;
+    body.id = undefined;
+    body.createdAt = undefined;
+    body.source = undefined;
 
     const updatedStore = await updateStore(id, body);
 
@@ -60,7 +60,7 @@ export async function PATCH(
       return NextResponse.json(
         {
           success: false,
-          error: 'Store not found',
+          error: "Store not found",
         },
         { status: 404 }
       );
@@ -71,11 +71,11 @@ export async function PATCH(
       data: updatedStore,
     });
   } catch (error) {
-    console.error('Store update error:', error);
+    console.error("Store update error:", error);
     return NextResponse.json(
       {
         success: false,
-        error: 'Failed to update store',
+        error: "Failed to update store",
       },
       { status: 500 }
     );

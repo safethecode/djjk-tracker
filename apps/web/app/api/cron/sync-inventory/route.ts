@@ -1,19 +1,19 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { syncInventoryFromScraping } from '@/lib/inventory';
-import { runScrapingJob } from '@/lib/external/scraper';
+import { type NextRequest, NextResponse } from "next/server";
+import { runScrapingJob } from "@/lib/external/scraper";
+import { syncInventoryFromScraping } from "@/lib/inventory";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 function verifyCronSecret(request: NextRequest): boolean {
-  const authHeader = request.headers.get('authorization');
+  const authHeader = request.headers.get("authorization");
   const cronSecret = process.env.CRON_SECRET;
 
   if (authHeader === `Bearer ${cronSecret}`) {
     return true;
   }
 
-  if (process.env.NODE_ENV === 'development') {
+  if (process.env.NODE_ENV === "development") {
     return true;
   }
 
@@ -23,7 +23,7 @@ function verifyCronSecret(request: NextRequest): boolean {
 export async function GET(request: NextRequest) {
   if (!verifyCronSecret(request)) {
     return NextResponse.json(
-      { success: false, error: 'Unauthorized' },
+      { success: false, error: "Unauthorized" },
       { status: 401 }
     );
   }
@@ -47,12 +47,12 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Inventory sync cron error:', error);
+    console.error("Inventory sync cron error:", error);
     return NextResponse.json(
       {
         success: false,
-        error: 'Sync failed',
-        details: error instanceof Error ? error.message : 'Unknown error',
+        error: "Sync failed",
+        details: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }
     );

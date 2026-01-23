@@ -1,6 +1,7 @@
-import { Metadata } from 'next';
+import type { Metadata } from "next";
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://djjk-web.vercel.app';
+const BASE_URL =
+  process.env.NEXT_PUBLIC_BASE_URL || "https://djjk-web.vercel.app";
 
 export async function generateMetadata({
   params,
@@ -16,20 +17,20 @@ export async function generateMetadata({
     const result = await response.json();
 
     if (!result.success) {
-      return { title: '종목 상세 | 두쫀쿠 지수' };
+      return { title: "종목 상세 | 두쫀쿠 지수" };
     }
 
     const stock = result.data.stocks.find((s: { id: string }) => s.id === id);
 
     if (!stock) {
-      return { title: '종목을 찾을 수 없습니다 | 두쫀쿠 지수' };
+      return { title: "종목을 찾을 수 없습니다 | 두쫀쿠 지수" };
     }
 
     const { name, ticker, currentPrice, changePercent } = stock;
     const isPositive = changePercent >= 0;
 
-    const title = `${name} (${ticker}) ${currentPrice.toLocaleString()}원 ${isPositive ? '+' : ''}${changePercent.toFixed(2)}%`;
-    const description = `${name}의 실시간 시세와 차트를 확인하세요. 현재가 ${currentPrice.toLocaleString()}원, 등락률 ${isPositive ? '+' : ''}${changePercent.toFixed(2)}%`;
+    const title = `${name} (${ticker}) ${currentPrice.toLocaleString()}원 ${isPositive ? "+" : ""}${changePercent.toFixed(2)}%`;
+    const description = `${name}의 실시간 시세와 차트를 확인하세요. 현재가 ${currentPrice.toLocaleString()}원, 등락률 ${isPositive ? "+" : ""}${changePercent.toFixed(2)}%`;
 
     return {
       title: `${title} | 두쫀쿠 지수`,
@@ -37,18 +38,18 @@ export async function generateMetadata({
       openGraph: {
         title,
         description,
-        type: 'website',
-        siteName: '두쫀쿠 지수 DJJK',
+        type: "website",
+        siteName: "두쫀쿠 지수 DJJK",
       },
       twitter: {
-        card: 'summary_large_image',
+        card: "summary_large_image",
         title,
         description,
       },
     };
   } catch {
     return {
-      title: '종목 상세 | 두쫀쿠 지수',
+      title: "종목 상세 | 두쫀쿠 지수",
     };
   }
 }

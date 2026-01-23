@@ -1,12 +1,16 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import type { StoreSummary, StoreSearchOptions, StoreCategory } from '@/types/store';
+import { useCallback, useEffect, useState } from "react";
+import type {
+  StoreCategory,
+  StoreSearchOptions,
+  StoreSummary,
+} from "@/types/store";
 
 interface UseStoresOptions {
   category?: StoreCategory;
   query?: string;
-  sortBy?: StoreSearchOptions['sortBy'];
+  sortBy?: StoreSearchOptions["sortBy"];
   limit?: number;
   autoFetch?: boolean;
 }
@@ -21,7 +25,13 @@ interface StoresState {
 }
 
 export function useStores(options: UseStoresOptions = {}) {
-  const { category, query, sortBy = 'rating', limit = 20, autoFetch = true } = options;
+  const {
+    category,
+    query,
+    sortBy = "rating",
+    limit = 20,
+    autoFetch = true,
+  } = options;
 
   const [state, setState] = useState<StoresState>({
     stores: [],
@@ -33,7 +43,7 @@ export function useStores(options: UseStoresOptions = {}) {
   });
 
   const fetchStores = useCallback(
-    async (page: number = 1) => {
+    async (page = 1) => {
       setState((prev) => ({ ...prev, loading: true, error: null }));
 
       try {
@@ -43,14 +53,18 @@ export function useStores(options: UseStoresOptions = {}) {
           sortBy,
         });
 
-        if (category) params.append('category', category);
-        if (query) params.append('query', query);
+        if (category) {
+          params.append("category", category);
+        }
+        if (query) {
+          params.append("query", query);
+        }
 
         const response = await fetch(`/api/stores?${params}`);
         const data = await response.json();
 
         if (!data.success) {
-          throw new Error(data.error || 'Failed to fetch stores');
+          throw new Error(data.error || "Failed to fetch stores");
         }
 
         setState({
@@ -65,7 +79,7 @@ export function useStores(options: UseStoresOptions = {}) {
         setState((prev) => ({
           ...prev,
           loading: false,
-          error: error instanceof Error ? error.message : 'Unknown error',
+          error: error instanceof Error ? error.message : "Unknown error",
         }));
       }
     },

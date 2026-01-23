@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import type { Inventory, InventoryStatus, Report } from '@/types/inventory';
+import { useCallback, useEffect, useState } from "react";
+import type { Inventory, InventoryStatus, Report } from "@/types/inventory";
 
 interface UseInventoryOptions {
   storeId: string;
@@ -16,7 +16,7 @@ interface InventoryState {
 }
 
 export function useInventory(options: UseInventoryOptions) {
-  const { storeId, refreshInterval = 30000 } = options;
+  const { storeId, refreshInterval = 30_000 } = options;
 
   const [state, setState] = useState<InventoryState>({
     inventory: null,
@@ -26,7 +26,9 @@ export function useInventory(options: UseInventoryOptions) {
   });
 
   const fetchInventory = useCallback(async () => {
-    if (!storeId) return;
+    if (!storeId) {
+      return;
+    }
 
     setState((prev) => ({ ...prev, loading: true, error: null }));
 
@@ -35,7 +37,7 @@ export function useInventory(options: UseInventoryOptions) {
       const data = await response.json();
 
       if (!data.success) {
-        throw new Error(data.error || 'Failed to fetch inventory');
+        throw new Error(data.error || "Failed to fetch inventory");
       }
 
       setState({
@@ -48,7 +50,7 @@ export function useInventory(options: UseInventoryOptions) {
       setState((prev) => ({
         ...prev,
         loading: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
+        error: error instanceof Error ? error.message : "Unknown error",
       }));
     }
   }, [storeId]);
@@ -81,7 +83,9 @@ export function useReport(options: UseReportOptions) {
   const [error, setError] = useState<string | null>(null);
 
   const fetchReports = useCallback(async () => {
-    if (!storeId) return;
+    if (!storeId) {
+      return;
+    }
 
     setLoading(true);
     try {
@@ -92,7 +96,7 @@ export function useReport(options: UseReportOptions) {
         setReports(data.data.reports);
       }
     } catch (err) {
-      console.error('Failed to fetch reports:', err);
+      console.error("Failed to fetch reports:", err);
     } finally {
       setLoading(false);
     }
@@ -100,18 +104,20 @@ export function useReport(options: UseReportOptions) {
 
   const submitReport = useCallback(
     async (
-      type: 'inventory' | 'wait_time',
+      type: "inventory" | "wait_time",
       data: { status?: InventoryStatus; waitTime?: number; comment?: string }
     ) => {
-      if (!storeId) return null;
+      if (!storeId) {
+        return null;
+      }
 
       setSubmitting(true);
       setError(null);
 
       try {
-        const response = await fetch('/api/inventory/report', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        const response = await fetch("/api/inventory/report", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             storeId,
             type,
@@ -129,7 +135,9 @@ export function useReport(options: UseReportOptions) {
 
         return result.data;
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to submit report');
+        setError(
+          err instanceof Error ? err.message : "Failed to submit report"
+        );
         return null;
       } finally {
         setSubmitting(false);
@@ -139,11 +147,11 @@ export function useReport(options: UseReportOptions) {
   );
 
   const voteReport = useCallback(
-    async (reportId: string, voteType: 'up' | 'down') => {
+    async (reportId: string, voteType: "up" | "down") => {
       try {
-        const response = await fetch('/api/inventory/report', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
+        const response = await fetch("/api/inventory/report", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ reportId, voteType }),
         });
 
@@ -157,7 +165,7 @@ export function useReport(options: UseReportOptions) {
 
         return result.success;
       } catch (err) {
-        console.error('Vote failed:', err);
+        console.error("Vote failed:", err);
         return false;
       }
     },

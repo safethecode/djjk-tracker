@@ -1,24 +1,24 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { type NextRequest, NextResponse } from "next/server";
 import {
-  runFullCrawl,
-  crawlSeoul,
   crawlConvenienceStores,
+  crawlSeoul,
   getStoreCount,
   getStoreCounts,
-} from '@/lib/crawler';
+  runFullCrawl,
+} from "@/lib/crawler";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 function verifyCrawlSecret(request: NextRequest): boolean {
-  const authHeader = request.headers.get('authorization');
+  const authHeader = request.headers.get("authorization");
   const crawlSecret = process.env.CRAWL_SECRET || process.env.CRON_SECRET;
 
   if (authHeader === `Bearer ${crawlSecret}`) {
     return true;
   }
 
-  if (process.env.NODE_ENV === 'development') {
+  if (process.env.NODE_ENV === "development") {
     return true;
   }
 
@@ -28,25 +28,24 @@ function verifyCrawlSecret(request: NextRequest): boolean {
 export async function POST(request: NextRequest) {
   if (!verifyCrawlSecret(request)) {
     return NextResponse.json(
-      { success: false, error: 'Unauthorized' },
+      { success: false, error: "Unauthorized" },
       { status: 401 }
     );
   }
 
   const body = await request.json().catch(() => ({}));
-  const crawlType = body.type || 'full';
+  const crawlType = body.type || "full";
 
   try {
     let result;
 
     switch (crawlType) {
-      case 'seoul':
+      case "seoul":
         result = await crawlSeoul();
         break;
-      case 'convenience':
+      case "convenience":
         result = await crawlConvenienceStores();
         break;
-      case 'full':
       default:
         result = await runFullCrawl();
         break;
@@ -66,19 +65,19 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Crawl API error:', error);
+    console.error("Crawl API error:", error);
     return NextResponse.json(
       {
         success: false,
-        error: 'Crawl failed',
-        details: error instanceof Error ? error.message : 'Unknown error',
+        error: "Crawl failed",
+        details: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }
     );
   }
 }
 
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   try {
     const totalStores = await getStoreCount();
     const categoryCounts = await getStoreCounts();
@@ -92,9 +91,9 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Crawl status API error:', error);
+    console.error("Crawl status API error:", error);
     return NextResponse.json(
-      { success: false, error: 'Failed to get status' },
+      { success: false, error: "Failed to get status" },
       { status: 500 }
     );
   }

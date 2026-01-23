@@ -9,7 +9,7 @@ export function formatNumber(num: number, locale = "ko-KR"): string {
 export function formatCurrency(
   amount: number,
   currency = "KRW",
-  locale = "ko-KR",
+  locale = "ko-KR"
 ): string {
   return new Intl.NumberFormat(locale, {
     style: "currency",
@@ -23,7 +23,9 @@ export function roundTo(num: number, decimals: number): number {
 }
 
 export function isValidNumber(value: unknown): value is number {
-  return typeof value === "number" && !Number.isNaN(value) && Number.isFinite(value);
+  return (
+    typeof value === "number" && !Number.isNaN(value) && Number.isFinite(value)
+  );
 }
 
 export function randomInt(min: number, max: number): number {
@@ -31,7 +33,9 @@ export function randomInt(min: number, max: number): number {
 }
 
 export function formatBytes(bytes: number, decimals = 2): string {
-  if (bytes === 0) return "0 Bytes";
+  if (bytes === 0) {
+    return "0 Bytes";
+  }
 
   const k = 1024;
   const sizes = ["Bytes", "KB", "MB", "GB", "TB"];
@@ -41,6 +45,8 @@ export function formatBytes(bytes: number, decimals = 2): string {
 }
 
 export function percentage(value: number, total: number, decimals = 2): number {
-  if (total === 0) return 0;
+  if (total === 0) {
+    return 0;
+  }
   return roundTo((value / total) * 100, decimals);
 }
