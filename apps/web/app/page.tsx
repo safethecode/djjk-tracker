@@ -1,22 +1,81 @@
-'use client';
+"use client";
 
-import { useState, useMemo } from 'react';
-import { TrendingUp, TrendingDown, AlertTriangle, ChevronRight, RefreshCw, Target, Loader2 } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
-import { IndexChart } from '@/components/charts/IndexChart';
-import { FOMOGauge } from '@/components/charts/FOMOGauge';
-import { StockCard } from '@/components/stocks/StockCard';
-import { NewsCard } from '@/components/common/NewsCard';
-import { FOMO_LEVEL_DESCRIPTIONS } from '@/lib/constants';
-import { useTrends } from '@/hooks/useTrends';
-import Link from 'next/link';
+import {
+  AlertTriangle,
+  ChevronRight,
+  Clock,
+  Loader2,
+  RefreshCw,
+  Target,
+  TrendingDown,
+  TrendingUp,
+} from "lucide-react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import useSWR from "swr";
+import { FOMOGauge } from "@/components/charts/FOMOGauge";
+import { IndexChart } from "@/components/charts/IndexChart";
+import { LoginModal } from "@/components/common/LoginModal";
+import { NewsCard } from "@/components/common/NewsCard";
+import { StockCard } from "@/components/stocks/StockCard";
+import { useAuth } from "@/hooks/useAuth";
+import { useTrends } from "@/hooks/useTrends";
+import { FOMO_LEVEL_DESCRIPTIONS } from "@/lib/constants";
+import type { Prediction } from "@/types";
+
+const fetcher = (url: string) => fetch(url).then((res) => res.json());
+const authFetcher = async ([url, token]: [string, string]) => {
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.json();
+};
 
 export default function Home() {
-  const [chartPeriod, setChartPeriod] = useState<'15M' | '1H' | '4H' | '1D' | '1W' | '1M'>('1M');
-  const { data: trendsData, isLoading, refetch } = useTrends(60000, chartPeriod);
-  const { user, isLoggedIn, updateCoins } = useAuth();
-  const [prediction, setPrediction] = useState<'up' | 'down' | null>(null);
-  const [hasPredicted, setHasPredicted] = useState(false);
+  const [chartPeriod, setChartPeriod] = useState<
+    "15M" | "1H" | "4H" | "1D" | "1W" | "1M"
+  >("1M");
+  const {
+    data: trendsData,
+    isLoading,
+    refetch,
+  } = useTrends(60_000, chartPeriod);
+  const { user, isLoggedIn, sendOtp, verifyOtp, setCoinsLocal, getToken } =
+    useAuth();
+  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
+  const [isSubmittingBet, setIsSubmittingBet] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(false);
+
+  const { data: predictionsData, mutate: mutatePredictions } = useSWR<{
+    success: boolean;
+    data: Prediction[];
+  }>("/api/predictions", fetcher, { refreshInterval: 30_000 });
+
+  const token = isLoggedIn ? getToken() : null;
+  const { data: userBetsData, mutate: mutateUserBets } = useSWR<{
+    success: boolean;
+    data: Array<{ predictionId: string; optionId: string; amount: number }>;
+  }>(isLoggedIn && token ? ["/api/predictions/my", token] : null, authFetcher);
+
+  const featuredPrediction = useMemo(() => {
+    if (!predictionsData?.success) {
+      return null;
+    }
+    return (
+      predictionsData.data.find(
+        (p) => p.category === "trend" && p.status === "active"
+      ) || predictionsData.data[0]
+    );
+  }, [predictionsData]);
+
+  const userBetOnFeatured = useMemo(() => {
+    if (!(featuredPrediction && userBetsData?.success)) {
+      return null;
+    }
+    return userBetsData.data.find(
+      (b) => b.predictionId === featuredPrediction.id
+    );
+  }, [featuredPrediction, userBetsData]);
 
   const indexData = trendsData?.index;
   const metrics = trendsData?.metrics;
@@ -24,14 +83,18 @@ export default function Home() {
   const isPositive = (indexData?.changePercent ?? 0) >= 0;
 
   const topStocks = useMemo(() => {
-    if (!trendsData?.stocks) return [];
+    if (!trendsData?.stocks) {
+      return [];
+    }
     return [...trendsData.stocks]
       .sort((a, b) => b.changePercent - a.changePercent)
       .slice(0, 5);
   }, [trendsData?.stocks]);
 
   const fomoValue = useMemo(() => {
-    if (!metrics) return 50;
+    if (!metrics) {
+      return 50;
+    }
     const soldOutFactor = metrics.soldOutRate * 0.4;
     const waitFactor = Math.min(metrics.waitTime / 60, 1) * 30;
     const celebFactor = Math.min(metrics.celebMentions / 30, 1) * 30;
@@ -39,40 +102,80 @@ export default function Home() {
   }, [metrics]);
 
   const fomoLevel = useMemo(() => {
-    if (fomoValue < 25) return 'extreme_fear';
-    if (fomoValue < 45) return 'fear';
-    if (fomoValue < 55) return 'neutral';
-    if (fomoValue < 75) return 'greed';
-    return 'extreme_greed';
+    if (fomoValue < 25) {
+      return "extreme_fear";
+    }
+    if (fomoValue < 45) {
+      return "fear";
+    }
+    if (fomoValue < 55) {
+      return "neutral";
+    }
+    if (fomoValue < 75) {
+      return "greed";
+    }
+    return "extreme_greed";
   }, [fomoValue]);
 
-  const fomoInfo = FOMO_LEVEL_DESCRIPTIONS[fomoLevel] || { label: '중립', description: '관망세 지속' };
+  const fomoInfo = FOMO_LEVEL_DESCRIPTIONS[fomoLevel] || {
+    label: "중립",
+    description: "관망세 지속",
+  };
 
   const fomoFactors = useMemo(() => {
-    if (!metrics) return [];
+    if (!metrics) {
+      return [];
+    }
     return [
-      { name: '인스타 게시물', value: metrics.instaHashtagCount, trend: 'up' as const },
-      { name: '셀럽 언급', value: metrics.celebMentions, trend: metrics.celebMentions > 15 ? 'up' as const : 'neutral' as const },
-      { name: '품절률', value: metrics.soldOutRate, trend: metrics.soldOutRate > 50 ? 'up' as const : 'neutral' as const },
-      { name: '평균 웨이팅', value: metrics.waitTime, trend: metrics.waitTime > 30 ? 'up' as const : 'down' as const },
+      {
+        name: "인스타 게시물",
+        value: metrics.instaHashtagCount,
+        trend: "up" as const,
+      },
+      {
+        name: "셀럽 언급",
+        value: metrics.celebMentions,
+        trend:
+          metrics.celebMentions > 15 ? ("up" as const) : ("neutral" as const),
+      },
+      {
+        name: "품절률",
+        value: metrics.soldOutRate,
+        trend:
+          metrics.soldOutRate > 50 ? ("up" as const) : ("neutral" as const),
+      },
+      {
+        name: "평균 웨이팅",
+        value: metrics.waitTime,
+        trend: metrics.waitTime > 30 ? ("up" as const) : ("down" as const),
+      },
     ];
   }, [metrics]);
 
   const chartData = useMemo(() => {
-    if (!trendsData?.trends || trendsData.trends.length === 0) return [];
+    if (!trendsData?.trends || trendsData.trends.length === 0) {
+      return [];
+    }
 
-    const mainKeywords = ['두바이 초콜릿', '두쫀쿠', '쫀득 쿠키', '몬트쿠키'];
+    const mainKeywords = ["두바이 초콜릿", "두쫀쿠", "쫀득 쿠키", "몬트쿠키"];
     const weights: Record<string, number> = {
-      '두바이 초콜릿': 0.35,
-      '두쫀쿠': 0.30,
-      '쫀득 쿠키': 0.20,
-      '몬트쿠키': 0.15,
+      "두바이 초콜릿": 0.35,
+      두쫀쿠: 0.3,
+      "쫀득 쿠키": 0.2,
+      몬트쿠키: 0.15,
     };
 
-    const mainTrends = trendsData.trends.filter(t => mainKeywords.includes(t.keyword));
-    if (mainTrends.length === 0) return [];
+    const mainTrends = trendsData.trends.filter((t) =>
+      mainKeywords.includes(t.keyword)
+    );
+    if (mainTrends.length === 0) {
+      return [];
+    }
 
-    const dateMap = new Map<string, { total: number; estimatedCount: number; totalCount: number }>();
+    const dateMap = new Map<
+      string,
+      { total: number; estimatedCount: number; totalCount: number }
+    >();
 
     for (const trend of mainTrends) {
       const weight = weights[trend.keyword] || 0.25;
@@ -81,7 +184,9 @@ export default function Home() {
         if (existing) {
           existing.total += item.value * 100 * weight;
           existing.totalCount += 1;
-          if (item.estimated) existing.estimatedCount += 1;
+          if (item.estimated) {
+            existing.estimatedCount += 1;
+          }
         } else {
           dateMap.set(item.date, {
             total: item.value * 100 * weight,
@@ -99,7 +204,8 @@ export default function Home() {
 
     return sortedDates.map((date) => {
       const data = dateMap.get(date)!;
-      const isEstimated = data.estimatedCount === data.totalCount && data.totalCount > 0;
+      const isEstimated =
+        data.estimatedCount === data.totalCount && data.totalCount > 0;
       return {
         date,
         value: Math.round(BASE_INDEX + data.total * TREND_MULTIPLIER),
@@ -110,40 +216,110 @@ export default function Home() {
 
   const formatTime = (timestamp: number) => {
     const date = new Date(timestamp);
-    return `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
+    return `${date.getHours().toString().padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")}`;
+  };
+
+  const getTimeRemaining = (endDate: number) => {
+    const diff = endDate - Date.now();
+    if (diff <= 0) {
+      return "마감됨";
+    }
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+    if (days > 0) {
+      return `${days}일 ${hours}시간 남음`;
+    }
+    return `${hours}시간 남음`;
+  };
+
+  const handleFeaturedBet = async () => {
+    if (!isLoggedIn) {
+      setShowLoginModal(true);
+      return;
+    }
+    if (!(featuredPrediction && selectedOptionId)) {
+      return;
+    }
+    if (!user || user.coins < 100) {
+      alert("코인이 부족합니다!");
+      return;
+    }
+
+    setIsSubmittingBet(true);
+    try {
+      const token = getToken();
+      const response = await fetch("/api/predictions/bet", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          predictionId: featuredPrediction.id,
+          optionId: selectedOptionId,
+          amount: 100,
+        }),
+      });
+
+      const result = await response.json();
+      if (!result.success) {
+        alert(result.error || "베팅에 실패했습니다");
+        return;
+      }
+
+      if (result.data?.remainingCoins !== undefined) {
+        setCoinsLocal(result.data.remainingCoins);
+      }
+      mutateUserBets();
+      mutatePredictions();
+      setSelectedOptionId(null);
+    } catch (error) {
+      console.error("Bet error:", error);
+      alert("베팅 처리 중 오류가 발생했습니다");
+    } finally {
+      setIsSubmittingBet(false);
+    }
   };
 
   return (
-    <div className="px-4 space-y-6">
+    <div className="space-y-6 px-4">
       <section className="card">
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="text-sm text-[var(--text-secondary)]">DJJK 종합지수</h2>
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-[var(--text-secondary)] text-sm">
+            DJJK 종합지수
+          </h2>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-[var(--text-tertiary)]">
-              {indexData ? formatTime(indexData.timestamp) : '--:--'} 기준
+            <span className="text-[var(--text-tertiary)] text-xs">
+              {indexData ? formatTime(indexData.timestamp) : "--:--"} 기준
             </span>
             <button
-              onClick={() => refetch()}
-              className="p-1 text-[var(--text-tertiary)] hover:text-white transition-colors"
+              className="p-1 text-[var(--text-tertiary)] transition-colors hover:text-white"
               disabled={isLoading}
+              onClick={() => refetch()}
             >
-              <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
+              <RefreshCw
+                className={isLoading ? "animate-spin" : ""}
+                size={14}
+              />
             </button>
           </div>
         </div>
         {isLoading && !indexData ? (
-          <div className="h-[300px] flex items-center justify-center">
-            <Loader2 className="animate-spin text-[var(--text-tertiary)]" size={32} />
+          <div className="flex h-[300px] items-center justify-center">
+            <Loader2
+              className="animate-spin text-[var(--text-tertiary)]"
+              size={32}
+            />
           </div>
         ) : (
           <>
-            <div className="flex items-baseline gap-3 mb-1">
-              <span className="text-3xl font-bold text-white">
+            <div className="mb-1 flex items-baseline gap-3">
+              <span className="font-bold text-3xl text-white">
                 {(indexData?.value ?? 0).toLocaleString()}
               </span>
               <div
                 className={`flex items-center gap-1 ${
-                  isPositive ? 'text-up' : 'text-down'
+                  isPositive ? "text-up" : "text-down"
                 }`}
               >
                 {isPositive ? (
@@ -152,48 +328,55 @@ export default function Home() {
                   <TrendingDown size={20} />
                 )}
                 <span className="font-semibold">
-                  {isPositive ? '+' : ''}{(indexData?.changePercent ?? 0).toFixed(2)}%
+                  {isPositive ? "+" : ""}
+                  {(indexData?.changePercent ?? 0).toFixed(2)}%
                 </span>
               </div>
             </div>
-            <p className="text-sm text-[var(--text-secondary)] mb-4">
-              &ldquo;{indexData?.headline ?? '데이터 로딩 중...'}&rdquo;
+            <p className="mb-4 text-[var(--text-secondary)] text-sm">
+              &ldquo;{indexData?.headline ?? "데이터 로딩 중..."}&rdquo;
             </p>
-            <div className="flex gap-1.5 mb-4 overflow-x-auto">
-              {(['15M', '1H', '4H', '1D', '1W', '1M'] as const).map((period) => (
-                <button
-                  key={period}
-                  onClick={() => setChartPeriod(period)}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-full transition-colors whitespace-nowrap ${
-                    chartPeriod === period
-                      ? 'bg-[var(--accent-primary)] text-white'
-                      : 'bg-[var(--card-border)] text-[var(--text-secondary)] hover:bg-[var(--divider)]'
-                  }`}
-                >
-                  {period}
-                </button>
-              ))}
+            <div className="mb-4 flex gap-1.5 overflow-x-auto">
+              {(["15M", "1H", "4H", "1D", "1W", "1M"] as const).map(
+                (period) => (
+                  <button
+                    className={`whitespace-nowrap rounded-full px-2.5 py-1 font-medium text-xs transition-colors ${
+                      chartPeriod === period
+                        ? "bg-[var(--accent-primary)] text-white"
+                        : "bg-[var(--card-border)] text-[var(--text-secondary)] hover:bg-[var(--divider)]"
+                    }`}
+                    key={period}
+                    onClick={() => setChartPeriod(period)}
+                  >
+                    {period}
+                  </button>
+                )
+              )}
             </div>
             <div className="h-[200px]">
               <IndexChart
-                isPositive={isPositive}
-                height={200}
-                data={chartData}
                 currentValue={indexData?.value}
+                data={chartData}
+                height={200}
+                isPositive={isPositive}
               />
             </div>
-            <div className="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-[var(--card-border)]">
+            <div className="mt-4 grid grid-cols-2 gap-3 border-[var(--card-border)] border-t pt-4">
               {(indexData?.components ?? []).map((component) => (
-                <div key={component.name} className="flex justify-between items-center">
-                  <span className="text-xs text-[var(--text-tertiary)]">
+                <div
+                  className="flex items-center justify-between"
+                  key={component.name}
+                >
+                  <span className="text-[var(--text-tertiary)] text-xs">
                     {component.name}
                   </span>
                   <span
-                    className={`text-xs font-medium ${
-                      component.change >= 0 ? 'text-up' : 'text-down'
+                    className={`font-medium text-xs ${
+                      component.change >= 0 ? "text-up" : "text-down"
                     }`}
                   >
-                    {component.change >= 0 ? '+' : ''}{component.change.toFixed(1)}%
+                    {component.change >= 0 ? "+" : ""}
+                    {component.change.toFixed(1)}%
                   </span>
                 </div>
               ))}
@@ -202,136 +385,152 @@ export default function Home() {
         )}
       </section>
       <section className="card">
-        <div className="flex items-center justify-between mb-4">
+        <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <AlertTriangle size={18} className="text-[var(--accent-warning)]" />
+            <AlertTriangle className="text-[var(--accent-warning)]" size={18} />
             <h2 className="font-semibold text-white">FOMO 지수</h2>
           </div>
-          <span className="text-xs text-[var(--text-tertiary)]">실시간</span>
+          <span className="text-[var(--text-tertiary)] text-xs">실시간</span>
         </div>
         <FOMOGauge
-          value={fomoValue}
-          level={fomoInfo.label}
           description={fomoInfo.description}
+          level={fomoInfo.label}
+          value={fomoValue}
         />
         <div className="mt-6 space-y-2">
           {fomoFactors.map((factor) => (
-            <div key={factor.name} className="flex justify-between items-center">
-              <span className="text-sm text-[var(--text-secondary)]">
+            <div
+              className="flex items-center justify-between"
+              key={factor.name}
+            >
+              <span className="text-[var(--text-secondary)] text-sm">
                 {factor.name}
               </span>
               <div className="flex items-center gap-2">
-                <span className="text-sm font-medium text-white">
-                  {typeof factor.value === 'number' && factor.value > 1000
+                <span className="font-medium text-sm text-white">
+                  {typeof factor.value === "number" && factor.value > 1000
                     ? `${(factor.value / 1000).toFixed(1)}K`
                     : factor.value}
-                  {factor.name === '품절률' && '%'}
-                  {factor.name === '평균 웨이팅' && '분'}
+                  {factor.name === "품절률" && "%"}
+                  {factor.name === "평균 웨이팅" && "분"}
                 </span>
-                {factor.trend === 'up' && (
-                  <TrendingUp size={14} className="text-up" />
+                {factor.trend === "up" && (
+                  <TrendingUp className="text-up" size={14} />
                 )}
-                {factor.trend === 'down' && (
-                  <TrendingDown size={14} className="text-down" />
+                {factor.trend === "down" && (
+                  <TrendingDown className="text-down" size={14} />
                 )}
               </div>
             </div>
           ))}
         </div>
       </section>
-      <section className="card">
-        <div className="flex items-start justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <Target size={16} className="text-[var(--accent-primary)]" />
-            <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--card-border)] text-[var(--text-secondary)]">
-              주간예측
-            </span>
-          </div>
-          <div className="flex items-center gap-1 text-xs text-[var(--text-tertiary)]">
-            7일 후 마감
-          </div>
-        </div>
-        <h3 className="font-semibold text-white mb-2">
-          다음 주 DJJK 지수는 상승할까?
-        </h3>
-        <p className="text-sm text-[var(--text-secondary)] mb-4">
-          현재 지수 {(indexData?.value ?? 0).toLocaleString()} 기준
-        </p>
-        <div className="space-y-2 mb-4">
-          {[
-            { id: 'up', text: '상승한다', participants: 1847, odds: 1.8 },
-            { id: 'down', text: '하락한다', participants: 1253, odds: 2.2 },
-          ].map((option) => {
-            const isSelected = prediction === option.id;
-            const totalParticipants = 3100;
-            const percentage = (option.participants / totalParticipants) * 100;
-
-            return (
-              <button
-                key={option.id}
-                onClick={() => !hasPredicted && setPrediction(option.id as 'up' | 'down')}
-                disabled={hasPredicted}
-                className={`relative w-full overflow-hidden rounded-xl border transition-all ${
-                  isSelected
-                    ? 'border-[var(--accent-primary)] bg-[rgba(49,130,246,0.1)]'
-                    : 'border-[var(--card-border)] bg-[var(--background)] hover:border-[var(--text-tertiary)]'
-                } disabled:cursor-default`}
-              >
-                <div
-                  className="absolute inset-y-0 left-0 bg-[var(--card-border)] opacity-30"
-                  style={{ width: `${percentage}%` }}
-                />
-                <div className="relative flex items-center justify-between p-3">
-                  <div className="flex items-center gap-2">
-                    {isSelected && (
-                      <div className="w-2 h-2 rounded-full bg-[var(--accent-primary)]" />
-                    )}
-                    <span className={`text-sm font-medium ${isSelected ? 'text-[var(--accent-primary)]' : 'text-white'}`}>
-                      {option.text}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs text-[var(--text-tertiary)]">
-                      {option.participants.toLocaleString()}명
-                    </span>
-                    <span className="text-sm font-medium text-[var(--accent-warning)]">
-                      x{option.odds.toFixed(1)}
-                    </span>
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-        <div className="flex items-center justify-between">
-          <div className="text-xs text-[var(--text-tertiary)]">
-            3,100명 참여
-          </div>
-          {hasPredicted ? (
-            <div className="text-sm text-[var(--text-secondary)]">
-              참여완료 · 100 코인
+      {featuredPrediction && (
+        <section className="card">
+          <div className="mb-3 flex items-start justify-between">
+            <div className="flex items-center gap-2">
+              <Target className="text-[var(--accent-primary)]" size={16} />
+              <span className="rounded-full bg-[var(--card-border)] px-2 py-0.5 text-[var(--text-secondary)] text-xs">
+                주간예측
+              </span>
             </div>
-          ) : (
-            <button
-              onClick={() => {
-                if (!isLoggedIn || !prediction) return;
-                setHasPredicted(true);
-                updateCoins(-100);
-              }}
-              disabled={!isLoggedIn || !prediction}
-              className="px-4 py-2 text-sm font-medium rounded-lg bg-[var(--accent-primary)] text-white hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {!isLoggedIn ? '로그인 필요' : '100 코인 베팅'}
-            </button>
-          )}
-        </div>
-      </section>
+            <div className="flex items-center gap-1 text-[var(--text-tertiary)] text-xs">
+              <Clock size={12} />
+              {getTimeRemaining(featuredPrediction.endDate)}
+            </div>
+          </div>
+          <h3 className="mb-2 font-semibold text-white">
+            {featuredPrediction.question}
+          </h3>
+          <p className="mb-4 text-[var(--text-secondary)] text-sm">
+            {featuredPrediction.description ||
+              `현재 지수 ${(indexData?.value ?? 0).toLocaleString()} 기준`}
+          </p>
+          <div className="mb-4 space-y-2">
+            {featuredPrediction.options.map((option) => {
+              const isUserBet = userBetOnFeatured?.optionId === option.id;
+              const isSelected = selectedOptionId === option.id || isUserBet;
+              const percentage =
+                featuredPrediction.totalParticipants > 0
+                  ? (option.participants /
+                      featuredPrediction.totalParticipants) *
+                    100
+                  : 0;
+
+              return (
+                <button
+                  className={`relative w-full overflow-hidden rounded-xl border transition-all ${
+                    isSelected
+                      ? "border-[var(--accent-primary)] bg-[rgba(49,130,246,0.1)]"
+                      : "border-[var(--card-border)] bg-[var(--background)] hover:border-[var(--text-tertiary)]"
+                  } disabled:cursor-default`}
+                  disabled={!!userBetOnFeatured}
+                  key={option.id}
+                  onClick={() =>
+                    !userBetOnFeatured && setSelectedOptionId(option.id)
+                  }
+                >
+                  <div
+                    className="absolute inset-y-0 left-0 bg-[var(--card-border)] opacity-30"
+                    style={{ width: `${percentage}%` }}
+                  />
+                  <div className="relative flex items-center justify-between p-3">
+                    <div className="flex items-center gap-2">
+                      {isSelected && (
+                        <div className="h-2 w-2 rounded-full bg-[var(--accent-primary)]" />
+                      )}
+                      <span
+                        className={`font-medium text-sm ${isSelected ? "text-[var(--accent-primary)]" : "text-white"}`}
+                      >
+                        {option.text}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="text-[var(--text-tertiary)] text-xs">
+                        {option.participants.toLocaleString()}명
+                      </span>
+                      <span className="font-medium text-[var(--accent-warning)] text-sm">
+                        x{option.odds.toFixed(1)}
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex items-center justify-between">
+            <div className="text-[var(--text-tertiary)] text-xs">
+              {featuredPrediction.totalParticipants.toLocaleString()}명 참여
+            </div>
+            {userBetOnFeatured ? (
+              <div className="text-[var(--text-secondary)] text-sm">
+                참여완료 · {userBetOnFeatured.amount} 코인
+              </div>
+            ) : (
+              <button
+                className="flex items-center gap-2 rounded-lg bg-[var(--accent-primary)] px-4 py-2 font-medium text-sm text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={!selectedOptionId || isSubmittingBet}
+                onClick={handleFeaturedBet}
+              >
+                {isSubmittingBet ? (
+                  <>
+                    <Loader2 className="animate-spin" size={14} />
+                    처리 중...
+                  </>
+                ) : (
+                  "100 코인 베팅"
+                )}
+              </button>
+            )}
+          </div>
+        </section>
+      )}
       <section>
-        <div className="flex items-center justify-between mb-3">
+        <div className="mb-3 flex items-center justify-between">
           <h2 className="font-semibold text-white">실시간 인기 종목</h2>
           <Link
+            className="flex items-center gap-1 text-[var(--accent-primary)] text-sm"
             href="/stocks"
-            className="flex items-center gap-1 text-sm text-[var(--accent-primary)]"
           >
             전체보기
             <ChevronRight size={16} />
@@ -339,12 +538,12 @@ export default function Home() {
         </div>
         <div className="flex flex-col gap-4">
           {topStocks.map((stock, index) => (
-            <StockCard key={stock.id} stock={stock} rank={index + 1} />
+            <StockCard key={stock.id} rank={index + 1} stock={stock} />
           ))}
         </div>
       </section>
       <section>
-        <div className="flex items-center justify-between mb-3">
+        <div className="mb-3 flex items-center justify-between">
           <h2 className="font-semibold text-white">오늘의 시황</h2>
         </div>
         <div className="space-y-3">
@@ -353,6 +552,12 @@ export default function Home() {
           ))}
         </div>
       </section>
+      <LoginModal
+        isOpen={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+        onSendOtp={sendOtp}
+        onVerifyOtp={verifyOtp}
+      />
     </div>
   );
 }
