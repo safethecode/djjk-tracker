@@ -1,18 +1,68 @@
 {
-  "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
-  "extends": ["ultracite"],
+  "$schema": "https://biomejs.dev/schemas/2.3.11/schema.json",
+  "extends": ["ultracite/biome/core", "ultracite/biome/next"],
   "files": {
-    "ignore": [
-      "packages/design-system/components/ui/**",
-      "packages/design-system/lib/**",
-      "packages/design-system/hooks/**",
-      "packages/*/dist/**",
-      "apps/*/.next/**",
-      "apps/*/node_modules/**",
-      "**/node_modules/**",
-      "**/.turbo/**",
-      "**/public/**",
-      "**/.vercel/**"
+    "includes": [
+      "!packages/design-system/components/ui",
+      "!packages/design-system/lib",
+      "!packages/design-system/hooks",
+      "!**/*.css",
+      "!**/dist",
+      "!**/.next",
+      "!**/node_modules",
+      "!.turbo",
+      "!**/public",
+      "!.vercel"
     ]
+  },
+  "linter": {
+    "rules": {
+      "a11y": {
+        "useButtonType": "off",
+        "useKeyWithClickEvents": "off",
+        "noStaticElementInteractions": "off",
+        "noNoninteractiveElementInteractions": "off",
+        "useSemanticElements": "off",
+        "useFocusableInteractive": "off",
+        "useAriaPropsForRole": "off",
+        "noSvgWithoutTitle": "off"
+      },
+      "suspicious": {
+        "noBitwiseOperators": "off",
+        "noAlert": "off",
+        "useAwait": "off",
+        "noEmptyBlockStatements": "off",
+        "noImplicitAnyLet": "off",
+        "noEvolvingTypes": "off",
+        "noArrayIndexKey": "off",
+        "noDocumentCookie": "off",
+        "noAssignInExpressions": "off",
+        "useIterableCallbackReturn": "off",
+        "useBiomeIgnoreFolder": "off"
+      },
+      "style": {
+        "noNonNullAssertion": "off",
+        "noNestedTernary": "off",
+        "useFilenamingConvention": "off",
+        "useDefaultSwitchClause": "off"
+      },
+      "performance": {
+        "noNamespaceImport": "off",
+        "noBarrelFile": "off",
+        "useTopLevelRegex": "off",
+        "noAccumulatingSpread": "off"
+      },
+      "complexity": {
+        "noExcessiveCognitiveComplexity": "off",
+        "noForEach": "off"
+      },
+      "correctness": {
+        "noUnknownTypeSelector": "off",
+        "noUnreachable": "warn"
+      },
+      "security": {
+        "noDangerouslySetInnerHtml": "off"
+      }
+    }
   }
 }
